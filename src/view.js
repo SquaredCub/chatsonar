@@ -1,0 +1,221 @@
+// The overlay: the latest guess, every guess so far (closest first, scrolling), the round's end, and the streamer's
+// setup card (!kindred setup). Everything that comes from chat goes in as text (textContent), never as HTML. The look
+// is a theme: style.css, by data-theme.
+
+export const THEMES = ["focus", "blocks", "classic", "glass"];
+export const PREVIEWS = ["dark", "light", "checker"]; // the test page's background, outside OBS
+const SETUP_OPEN_MS = 60000;
+const MAX_ROWS = 150;
+
+const BANDS = [[50, "kin"], [300, "close"], [1500, "near"], [Infinity, "far"]];
+const bandOf = (place) => (place === 1 ? "found" : BANDS.find(([max]) => place <= max)[1]);
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function row(entry, size, latest) {
+  const li = el("li", `row band-${bandOf(entry.place)}${latest ? " latest" : ""}${entry.hint ? " hint" : ""}`);
+  li.append(el("span", "place", String(entry.place)), el("span", "word", entry.word), el("span", "who", entry.hint ? "hint" : entry.name));
+  // closeness on a log scale: 1 for the secret word, 0 for the last place
+  const closeness = entry.place === 1 ? 1 : Math.max(0, 1 - Math.log(entry.place) / Math.log(size));
+  li.style.setProperty("--fill", closeness.toFixed(3));
+  li.style.setProperty("--fill10", (Math.max(1, Math.round(closeness * 10)) / 10).toFixed(1));
+  li.append(el("i", "bar"));
+  return li;
+}
+
+// the setup card's content: every command, with the settings' current values
+function setupContent(s) {
+  const line = (cmd, what) => { const r = el("div", "cmd-row"); r.append(el("code", "cmd", cmd), el("span", "what", what)); return r; };
+  return [
+    el("h2", null, "Setup"),
+    el("p", "card-note", "Type these in your chat. Only you can change the settings."),
+    el("h3", null, s.mods ? "Run the game: you and your moderators" : "Run the game: only you"),
+    line("!kindred start", "A new word, also mid-round"),
+    line("!kindred hint", "A free word, halfway to the best guess"),
+    line("!kindred reveal", "Show the word and end the round"),
+    el("h3", null, "Settings"),
+    line("!kindred mods on|off", `Let your moderators run the game. Now: ${s.mods ? "on" : "off"}`),
+    line("!kindred cooldown <seconds>", `Time between one viewer's guesses. Now: ${s.cooldown} s`),
+    line("!kindred delay <seconds>", `Time before the next word after a find; 0 waits for !kindred start. Now: ${s.delay} s`),
+    line("!kindred theme <name>", `The look: ${THEMES.join(", ")}. Now: ${s.theme}`),
+    line("!kindred size <percent>", `The panel's size. Now: ${Math.round(s.zoom * 100)}%`),
+    line("!kindred reset", "All settings back to their defaults"),
+    line("!kindred setup", "Hide this list (it also closes by itself after a minute)"),
+  ];
+}
+
+export function createView(root, { top }) {
+  root.replaceChildren();
+  const panel = el("section", "panel");
+  const title = el("h1");
+  title.append("Kindred", el("sup", null, "2"));
+  const meta = el("span", "meta");
+  const header = el("header");
+  header.append(title, meta);
+  const flash = el("p", "flash"), card = el("section", "setup-card");
+  flash.hidden = card.hidden = true;
+  const last = el("div", "last"), list = el("ol", "list"), banner = el("div", "banner"), state = el("div", "status");
+  const foot = el("footer", "foot");
+  foot.append(el("p", "how", "Type one word in chat to guess."), el("p", "how", "Lower numbers are closer. The secret word is number 1."));
+  panel.append(header, flash, card, banner, last, list, foot, state);
+  root.append(panel);
+  // the credits: outside the panel, at the very bottom of the page
+  document.querySelector("body > .credit")?.remove();
+  document.body.append(el("p", "credit", "Kindred² by SquaredCub. Word data: ConceptNet Numberbatch and others, CC BY-SA 4.0."));
+  const zoomBadge = el("div", "zoom-badge");
+  zoomBadge.hidden = true;
+  document.body.append(zoomBadge);
+  let zoomTimer = 0, flashTimer = 0, setupTimer = 0, setupOpen = false, lastRender = null;
+  // whether the list has more below than shows: its bottom edge fades
+  const edges = () => {
+    list.classList.toggle("scrolls", list.scrollHeight > list.clientHeight + 1);
+    list.classList.toggle("at-end", list.scrollTop + list.clientHeight >= list.scrollHeight - 1);
+  };
+  list.addEventListener("scroll", edges, { passive: true });
+  window.addEventListener("resize", edges);
+
+  const view = {
+    loading() { meta.textContent = "loading words…"; },
+
+    render(game, opts = {}) {
+      lastRender = [game, opts];
+      const { nextIn = 0 } = opts;
+      meta.textContent = game.round ? `round ${game.round} · ${game.count} ${game.count === 1 ? "guess" : "guesses"}` : "";
+      const size = game.ranking?.size ?? 2;
+      banner.replaceChildren();
+      banner.hidden = !game.found && !!game.ranking;
+      if (!game.ranking) banner.append(el("div", "note", "Waiting for a word: !kindred start"));
+      else if (game.found) {
+        banner.append(el("div", "note", game.found.revealed ? "The word was" : `${game.found.name} found it in ${game.found.n} ${game.found.n === 1 ? "guess" : "guesses"}!`));
+        banner.append(el("div", "big", game.secretWord));
+        if (nextIn) banner.append(el("div", "note small", `Next word in ${nextIn} s`));
+      }
+      last.replaceChildren();
+      last.hidden = !!game.found;
+      const l = game.last;
+      if (l?.status === "new") last.append(row(l.entry, size, true));
+      else if (l?.status === "repeat") last.append(el("div", "note", `“${l.word}” was already guessed by ${l.entry.hint ? "a hint" : l.entry.name}: ${l.entry.place}`));
+      else if (l?.status === "unknown") last.append(el("div", "note", `“${l.word}” isn't in Kindred's word list`));
+      else last.append(el("div", "note", game.ranking && !game.found ? "Guess the secret word: one word in chat" : ""));
+      // at most MAX_ROWS rows: on stream only the first dozen show, and thousands of rows would slow every redraw
+      const scroll = list.scrollTop;
+      const shown = game.closest(Math.min(top, MAX_ROWS));
+      list.replaceChildren(...shown.map((g) => row(g, size, l?.status === "new" && l.entry === g)));
+      const more = Math.min(top, game.sorted.length) - shown.length;
+      if (more > 0) list.append(el("li", "more", `and ${more.toLocaleString("en")} more`));
+      list.scrollTop = scroll;
+      // the setup card takes the panel's place while it's open; the game goes on underneath
+      card.hidden = !setupOpen;
+      list.hidden = foot.hidden = setupOpen;
+      if (setupOpen) banner.hidden = last.hidden = true;
+      edges();
+    },
+
+    status(s, channel) {
+      state.textContent = s === "joined" ? "" : s === "connecting" ? `Connecting to ${channel}'s chat…` : `Chat disconnected, retrying…`;
+    },
+
+    // a setting changed: say so for a moment
+    flash(text) {
+      flash.textContent = text;
+      flash.hidden = false;
+      clearTimeout(flashTimer);
+      flashTimer = setTimeout(() => (flash.hidden = true), 4000);
+    },
+
+    // !kindred setup: the commands and settings, until it's typed again or a minute passes
+    toggleSetup(settings) {
+      setupOpen = !setupOpen;
+      clearTimeout(setupTimer);
+      if (setupOpen) {
+        card.replaceChildren(...setupContent(settings));
+        setupTimer = setTimeout(() => view.toggleSetup(settings), SETUP_OPEN_MS);
+      }
+      if (lastRender) view.render(...lastRender);
+    },
+    refreshSetup(settings) {
+      if (!setupOpen) return;
+      card.replaceChildren(...setupContent(settings));
+      clearTimeout(setupTimer);
+      setupTimer = setTimeout(() => view.toggleSetup(settings), SETUP_OPEN_MS);
+    },
+
+    // the panel's size changed (Ctrl+scroll, !kindred size): show it for a moment
+    zoomed(z) {
+      zoomBadge.textContent = `Size ${Math.round(z * 100)}%  (Ctrl+0 resets)`;
+      zoomBadge.hidden = false;
+      clearTimeout(zoomTimer);
+      zoomTimer = setTimeout(() => (zoomBadge.hidden = true), 1400);
+    },
+
+    // ?test=1: a box that types as chat would, the themes to try, and (outside OBS) the background to preview them on.
+    // Returns { setTheme(name) } to keep its buttons in step when chat changes the theme.
+    testInput(send, { theme, onTheme, preview, onPreview }) {
+      document.body.classList.add("testing");
+      const tools = el("div", "test");
+      const form = el("form");
+      const input = el("input");
+      input.placeholder = "word (you)   name: word (a viewer)   mod name: !kindred hint";
+      form.append(input);
+      form.addEventListener("submit", (e) => { e.preventDefault(); if (input.value.trim()) send(input.value.trim()); input.value = ""; });
+      const themes = el("div", "themes");
+      const tip = el("p", "theme-tip");
+      const setTheme = (name) => {
+        for (const b of themes.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.theme === name));
+        tip.textContent = `In OBS: !kindred theme ${name} in your chat, or &theme=${name} in the address.`;
+      };
+      for (const name of THEMES) {
+        const b = el("button", null, name[0].toUpperCase() + name.slice(1));
+        b.type = "button";
+        b.dataset.theme = name;
+        b.addEventListener("click", () => { onTheme(name); setTheme(name); input.focus(); });
+        themes.append(b);
+      }
+      tools.append(form, themes, tip);
+      if (onPreview) {
+        const backs = el("div", "themes backs");
+        backs.append(el("span", "backs-label", "Preview on"));
+        const pickBack = (name) => {
+          for (const b of backs.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.preview === name));
+          onPreview(name);
+        };
+        for (const name of PREVIEWS) {
+          const b = el("button", null, name[0].toUpperCase() + name.slice(1));
+          b.type = "button";
+          b.dataset.preview = name;
+          b.addEventListener("click", () => { pickBack(name); input.focus(); });
+          backs.append(b);
+        }
+        tools.append(backs);
+        pickBack(preview);
+      }
+      document.body.append(tools);
+      setTheme(theme);
+      input.focus();
+      return { setTheme };
+    },
+  };
+  return view;
+}
+
+// no channel in the address: how to set it up
+export function setupView(root) {
+  const here = `${location.origin}${location.pathname}`;
+  const box = el("section", "panel setup");
+  const title = el("h1");
+  title.append("Kindred", el("sup", null, "2"));
+  box.append(title, el("p", null, "A word-guessing game for Twitch chat. There's a secret word; chat guesses one word at a time, and each guess gets a place by how close it is in meaning (1 is the secret word)."));
+  box.append(el("p", null, "Add this page to OBS as a Browser Source, 1920 × 1080, with your channel in the address:"), el("code", null, `${here}?channel=yourchannel`));
+  const cmds = el("p");
+  cmds.append("Then type ", el("span", "cmd", "!kindred setup"), " in your chat: the panel lists every command and setting (cooldown, moderators, the look, the size). Only you can change them; they're remembered.");
+  box.append(cmds);
+  box.append(el("p", null, "The panel's size also follows Ctrl+scroll in the source's Interact window (Ctrl+0 resets). It stays sharp."));
+  box.append(el("p", null, "Try it without chat:"), el("code", null, `${here}?test=1`));
+  box.append(el("p", "small", `Starting values in the address, if you like: &theme=${THEMES.join("|")}, &zoom=1.5, &cooldown=2, &next=30 (seconds before the next word), &mods=1, &top=20 (only the closest 20 show).`));
+  root.replaceChildren(box);
+}

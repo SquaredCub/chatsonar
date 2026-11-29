@@ -1,0 +1,191 @@
+// Kindred²'s page: the settings, the word data, the game, chat and the view, wired together.
+//   ?channel=<name>   play with that channel's chat
+//   ?test=1           a box that types as chat would, without Twitch (see testLine below)
+//   &bg=101318        a background colour instead of transparent
+//   &top=20           only the closest 20 guesses show (all of them by default, scrolling)
+// Settings: the streamer changes them from chat (!kindred setup lists the commands), remembered in this browser per
+// channel (OBS's source keeps its storage). The address gives their starting values; !kindred reset goes back to
+// those: &theme=focus  &zoom=1.5  &cooldown=2  &next=30 (the delay before the next word)  &mods=1
+// In OBS: a Browser Source of 1920 x 1080 (the canvas), so the page renders at the stream's own resolution; the
+// panel's size comes from the zoom, which lays it out again rather than stretching it, so it stays sharp.
+import { loadData } from "./data.js";
+import { Game } from "./game.js";
+import { connectChat } from "./chat.js";
+import { createView, setupView, THEMES, PREVIEWS } from "./view.js";
+
+const q = new URLSearchParams(location.search);
+const channel = (q.get("channel") || "").trim().toLowerCase().replace(/^#/, "");
+const test = q.has("test");
+const inObs = !!window.obsstudio; // OBS's browser source adds it
+const num = (k, d) => (q.has(k) && Number.isFinite(Number(q.get(k))) ? Number(q.get(k)) : d);
+const html = document.documentElement;
+const stored = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const remember = (k, v) => { try { localStorage.setItem(k, v); } catch { /* not remembered */ } };
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+
+// ---- settings: defaults, then the address's, then what the streamer changed (chat, Ctrl+scroll, test buttons)
+const DEFAULTS = { theme: "focus", zoom: 1, cooldown: test ? 0 : 2, delay: 30, mods: false };
+const LIMITS = { zoom: [0.5, 4], cooldown: [0, 60], delay: [0, 600] };
+const fromAddress = {};
+if (THEMES.includes(q.get("theme"))) fromAddress.theme = q.get("theme");
+if (num("zoom", 0) > 0) fromAddress.zoom = num("zoom", 1);
+if (q.has("cooldown")) fromAddress.cooldown = num("cooldown", DEFAULTS.cooldown);
+if (q.has("next")) fromAddress.delay = num("next", DEFAULTS.delay);
+if (q.has("mods")) fromAddress.mods = q.get("mods") === "1";
+const SETTINGS_KEY = `kindred:settings:${channel || "test"}`;
+let changed = {};
+try { changed = JSON.parse(stored(SETTINGS_KEY)) || {}; } catch { /* none */ }
+const settings = {};
+const tidy = (key, v) => {
+  if (key === "theme") return THEMES.includes(v) ? v : null;
+  if (key === "mods") return typeof v === "boolean" ? v : null;
+  if (!Number.isFinite(Number(v))) return null;
+  const x = clamp(Number(v), ...LIMITS[key]);
+  return key === "zoom" ? Math.round(x * 100) / 100 : Math.round(x);
+};
+const resolve = () => { for (const k of Object.keys(DEFAULTS)) settings[k] = [changed[k], fromAddress[k], DEFAULTS[k]].map((v) => (v === undefined ? null : tidy(k, v))).find((v) => v !== null); };
+resolve();
+
+let view = null, game = null, testTools = null;
+const apply = () => {
+  html.dataset.theme = settings.theme;
+  html.style.setProperty("--zoom", String(settings.zoom));
+  if (game) game.cooldown = settings.cooldown;
+  testTools?.setTheme(settings.theme);
+  view?.refreshSetup(settings);
+};
+const change = (key, value, note = true) => {
+  const v = tidy(key, value);
+  if (v === null) return;
+  changed[key] = v;
+  remember(SETTINGS_KEY, JSON.stringify(changed));
+  resolve();
+  apply();
+  if (key === "zoom") view?.zoomed(settings.zoom);
+  else if (note) view?.flash(NOTES[key](settings[key]));
+};
+const NOTES = {
+  mods: (on) => (on ? "Moderators can now run the game" : "Only you can run the game now"),
+  cooldown: (s) => (s ? `${s} s between one viewer's guesses` : "No wait between one viewer's guesses"),
+  delay: (s) => (s ? `The next word comes ${s} s after a find` : "After a find, the next word waits for !kindred start"),
+  theme: (t) => `Look: ${t}`,
+};
+apply();
+
+// the page's background: transparent in OBS; in a browser, a preview ground (the test page's buttons pick it)
+const PREVIEW_KEY = "kindred:preview";
+let preview = PREVIEWS.includes(stored(PREVIEW_KEY)) ? stored(PREVIEW_KEY) : "dark";
+if (/^[0-9a-f]{6}$/i.test(q.get("bg") || "")) html.style.setProperty("--page", `#${q.get("bg")}`);
+else if (!inObs) html.dataset.preview = preview;
+
+// the panel's size: Ctrl+scroll, Ctrl +/-, Ctrl+0 (in OBS, in the source's Interact window)
+addEventListener("wheel", (e) => {
+  if (!e.ctrlKey) return;
+  e.preventDefault(); // the page's own zoom, not the browser's
+  change("zoom", settings.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
+}, { passive: false });
+addEventListener("keydown", (e) => {
+  if (!e.ctrlKey) return;
+  if (e.key === "+" || e.key === "=") { e.preventDefault(); change("zoom", settings.zoom * 1.1); }
+  else if (e.key === "-") { e.preventDefault(); change("zoom", settings.zoom / 1.1); }
+  else if (e.key === "0") { e.preventDefault(); change("zoom", 1); }
+});
+
+const root = document.getElementById("app");
+if (!channel && !test) setupView(root);
+else run().catch((e) => { root.textContent = `Kindred² couldn't start: ${e.message}`; });
+
+async function run() {
+  view = createView(root, { top: num("top", Infinity) });
+  view.loading();
+  const data = await loadData();
+  const key = `kindred:${channel || "test"}`;
+  // the round, saved for a reload at most once a second (a busy chat sends hundreds of guesses a second), and when
+  // the page goes away
+  let pending = null, saveTimer = 0;
+  const write = () => {
+    saveTimer = 0;
+    if (!pending) return;
+    try { localStorage.setItem(key, JSON.stringify(pending())); } catch { /* storage off: the round just won't survive a reload */ }
+    pending = null;
+  };
+  const store = {
+    load() { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } },
+    save(take) { pending = take; saveTimer ||= setTimeout(write, 1000); },
+  };
+  addEventListener("pagehide", write);
+  const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+  game = new Game(data, { cooldown: settings.cooldown, store, random });
+  if (!game.restore()) game.start();
+
+  // drawn at most once a frame, however many guesses came in since
+  let nextAt = 0, frame = 0;
+  const draw = () => {
+    frame = 0;
+    if (game.found && settings.delay > 0) nextAt ||= Date.now() + settings.delay * 1000;
+    else nextAt = 0;
+    view.render(game, { nextIn: nextAt ? Math.max(0, Math.ceil((nextAt - Date.now()) / 1000)) : 0 });
+  };
+  const update = () => { frame ||= requestAnimationFrame(draw); };
+  setInterval(() => {
+    if (!nextAt) return;
+    if (Date.now() >= nextAt) { nextAt = 0; game.start(); }
+    update();
+  }, 250);
+
+  // ---- commands. The game's: the streamer, and moderators when allowed (!kindred mods on). The settings: the
+  // streamer only, the account whose login is the channel's. Never from another channel's chat in a shared session
+  // (its badges would be that channel's).
+  const GAME = { start: "start", new: "start", next: "start", skip: "start", hint: "hint", reveal: "reveal" };
+  const command = (m, word, arg) => {
+    if (m.shared) return;
+    const streamer = !!m.streamer || (!!channel && m.user === channel);
+    if (GAME[word]) {
+      if (!streamer && !(settings.mods && m.mod)) return;
+      if (GAME[word] === "start") game.start();
+      else if (GAME[word] === "hint") game.hint();
+      else game.reveal();
+      update();
+      return;
+    }
+    if (!streamer) return;
+    if (word === "setup" || word === "") view.toggleSetup(settings);
+    else if (word === "mods" && /^(on|off)$/.test(arg)) change("mods", arg === "on");
+    else if (word === "cooldown") change("cooldown", arg);
+    else if (word === "delay") change("delay", arg);
+    else if (word === "theme") change("theme", arg);
+    else if (word === "size") change("zoom", Number(arg) / 100);
+    else if (word === "reset") {
+      changed = {};
+      remember(SETTINGS_KEY, "{}");
+      resolve();
+      apply();
+      view.flash("Settings back to their defaults");
+    }
+  };
+  const onMessage = (m) => {
+    if (m.action) return;
+    const text = m.text.trim();
+    const cmd = text.match(/^!kindred(?:\s+(\w+))?(?:\s+(\S+))?/i);
+    if (cmd) { command(m, (cmd[1] || "").toLowerCase(), (cmd[2] || "").toLowerCase()); return; }
+    if (m.emotes) return; // a Twitch emote is a word too (Kappa): not a guess
+    const one = text.match(/^["'(]*([A-Za-z]{2,24})[.!?"')]*$/);
+    if (!one) return;
+    const r = game.guess(m.user, m.name, one[1]);
+    if (!["inactive", "cooldown", "blocked"].includes(r)) update();
+  };
+
+  if (channel) connectChat({ channel, onMessage, onStatus: (s) => view.status(s, channel) });
+  if (test) {
+    // a line as chat would send it: "word" (from the streamer), "name: word" (a viewer), "mod name: word" (a moderator)
+    const testLine = (line) => {
+      const m = line.match(/^(mod\s+)?([\w]{1,25}):\s*(.+)$/i);
+      const name = m ? m[2] : "you", text = m ? m[3] : line;
+      onMessage({ id: "", user: name.toLowerCase(), name, text, badges: new Set(), mod: !!m?.[1], shared: false, emotes: false, action: false, streamer: !m });
+    };
+    const onPreview = inObs || q.get("bg") ? null : (name) => { preview = name; html.dataset.preview = name; remember(PREVIEW_KEY, name); };
+    testTools = view.testInput(testLine, { theme: settings.theme, onTheme: (name) => change("theme", name, false), preview, onPreview });
+  }
+  apply();
+  update();
+}

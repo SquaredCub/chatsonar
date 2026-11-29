@@ -1,0 +1,248 @@
+/* Kindred²: an overlay for OBS. The page is transparent; the panel carries its own background and fits the source's
+   height, its list of guesses scrolling. The look is a theme (data-theme on <html>, view.js's THEMES): classic is
+   the base below; the others override it further down. */
+:root {
+  --page: transparent;
+  --panel: rgba(17, 19, 26, 0.9);
+  --line: rgba(255, 255, 255, 0.08);
+  --text: #f4f5f7;
+  --muted: #9aa3b5;
+  --accent: #f5b942;
+  --kin: #ff6b5e;
+  --close: #ff9f43;
+  --near: #f6d55c;
+  --far: #6ea8fe;
+  --found: #f5b942;
+  --scroll: rgba(255, 255, 255, 0.22);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+html, body { height: 100%; margin: 0; background: var(--page); }
+[hidden] { display: none !important; } /* hidden wins over any display: grid or flex below */
+body { box-sizing: border-box; padding: 16px; }
+/* the page's height the panel leaves free: the body's padding, the credits line, the test tools */
+body { --reserve: 72px; }
+body.testing { --reserve: 236px; }
+/* the panel's size (main.js: &zoom or Ctrl+scroll): laid out again at that size, so it stays sharp */
+#app {
+  zoom: var(--zoom, 1);
+  display: grid;
+  place-items: center; /* the panel in the middle of the page, across and down */
+  min-height: calc((100vh - var(--reserve)) / var(--zoom, 1));
+}
+/* outside OBS, a ground to preview the transparent page on (the test page's buttons) */
+[data-preview="dark"] { --page: #2b2f3a; }
+[data-preview="light"] { --page: #eef0f4; }
+[data-preview="checker"] { --page: repeating-conic-gradient(#c8ccd4 0 25%, #f2f3f6 0 50%) 0 0 / 24px 24px; }
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  max-width: 100%;
+  /* the window's height, less what's reserved; lengths in a zoomed element are scaled by the zoom, so divide by it */
+  max-height: calc((100vh - var(--reserve)) / var(--zoom, 1));
+  box-sizing: border-box;
+  gap: 16px; /* between the sections: header, latest guess, list, footer */
+  padding: 20px 20px 18px;
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+.panel > * { flex: none; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 0.3px; }
+h1 sup { margin-left: 1px; color: var(--accent); font-size: 0.6em; }
+.meta { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.last { min-height: 36px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.note { padding: 7px 8px; color: var(--muted); font-size: 14px; }
+.small { font-size: 12px; }
+
+.list {
+  display: grid;
+  grid-auto-rows: max-content; /* rows keep their height and the list scrolls, rather than squashing them */
+  align-content: start;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0 -6px 0 0;
+  padding: 0 6px 0 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll) transparent;
+}
+/* more below: the list's bottom edge fades out (view.js sets .scrolls) */
+.list.scrolls:not(.at-end) {
+  -webkit-mask: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  mask: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.4em 1fr auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 6px 10px 9px;
+  overflow: hidden;
+  border-radius: 8px;
+  font-size: 17px;
+}
+.row.latest { background: rgba(255, 255, 255, 0.07); }
+.place { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.word { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.who { max-width: 9em; overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.row.hint .who { font-style: italic; }
+.more { padding: 6px 10px; color: var(--muted); font-size: 13px; }
+/* the loading bar: how close, on a log scale (--fill, 0 to 1, set per row) */
+.bar {
+  position: absolute;
+  left: 10px;
+  bottom: 3px;
+  width: max(3%, calc(var(--fill) * 100% - 20px));
+  height: 3px;
+  border-radius: 2px;
+  background: var(--band);
+  opacity: 0.85;
+}
+.row { --band: var(--far); }
+.band-kin { --band: var(--kin); }
+.band-close { --band: var(--close); }
+.band-near { --band: var(--near); }
+.band-found { --band: var(--found); }
+.row .place { color: var(--band); }
+
+.banner { padding: 4px 6px 2px; text-align: center; }
+.banner .note { padding: 2px; color: var(--text); font-size: 15px; }
+.banner .big { color: var(--found); font-size: 32px; font-weight: 800; letter-spacing: 0.5px; }
+.banner .small { color: var(--muted); }
+
+.foot { padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.5; }
+.foot p { margin: 0; }
+.status { color: var(--near); font-size: 12px; }
+/* the credits: outside the panel, centred at the very bottom of the page, readable over any scene */
+.credit {
+  position: fixed;
+  left: 50%;
+  bottom: 10px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px 10px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: rgba(17, 19, 26, 0.6);
+  color: rgba(222, 227, 236, 0.85);
+  font: 12px "Segoe UI", system-ui, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.status:empty { display: none; }
+
+/* a setting changed: said for a moment under the header */
+.flash { margin: 0; padding: 8px 10px; border-radius: 8px; background: rgba(245, 185, 66, 0.14); color: var(--text); font-size: 14px; }
+
+/* !kindred setup: the commands and settings, in the list's place while open, scrolling like it if it must */
+.panel > .setup-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-right: -6px;
+  padding-right: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll) transparent;
+}
+.setup-card h2 { margin: 0; font-size: 17px; }
+.setup-card h3 { margin: 12px 0 4px; color: var(--accent); font-size: 13px; font-weight: 600; }
+.card-note { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
+.cmd-row { display: grid; gap: 1px; padding: 4px 0; border-top: 1px solid var(--line); }
+.cmd-row .cmd { color: var(--text); font: 600 13px "Cascadia Mono", Consolas, ui-monospace, monospace; }
+.cmd-row .what { color: var(--muted); font-size: 12.5px; line-height: 1.3; }
+
+/* ---- blocks: the bar in ten segments that fill up (focus uses them for its latest guess) */
+[data-theme="blocks"] .row { padding-bottom: 16px; }
+[data-theme="blocks"] .bar { bottom: 5px; height: 6px; }
+[data-theme="blocks"] .bar, [data-theme="focus"] .last .bar {
+  right: 10px;
+  width: auto;
+  border-radius: 0;
+  opacity: 1;
+  background: linear-gradient(90deg, var(--band) 0 calc(var(--fill10) * 100%), rgba(255, 255, 255, 0.1) 0);
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent 0 10%);
+  mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent 0 10%);
+}
+
+/* ---- glass: no panel; each row on its own dark strip, the bars glowing, for when the scene should show */
+[data-theme="glass"] { --panel: transparent; --line: transparent; --text: #ffffff; --muted: #d9dee7; --scroll: rgba(255, 255, 255, 0.4); }
+[data-theme="glass"] .panel { padding: 0; border-radius: 0; box-shadow: none; }
+[data-theme="glass"] header, [data-theme="glass"] .last .note, [data-theme="glass"] .foot, [data-theme="glass"] .status {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.7);
+}
+[data-theme="glass"] header { padding: 0 6px; }
+[data-theme="glass"] .last { border-bottom: 0; }
+[data-theme="glass"] .list { gap: 4px; }
+[data-theme="glass"] .row { background: rgba(8, 10, 16, 0.66); border-radius: 10px; }
+[data-theme="glass"] .row.latest { background: rgba(8, 10, 16, 0.82); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+[data-theme="glass"] .bar { opacity: 1; box-shadow: 0 0 8px var(--band), 0 0 2px var(--band); }
+[data-theme="glass"] .banner { margin-bottom: 8px; border-radius: 12px; background: rgba(8, 10, 16, 0.72); }
+[data-theme="glass"] .foot { padding: 6px 6px 0; }
+
+/* ---- focus (the default): the latest guess big, on a thick segmented meter; the list compact below it */
+[data-theme="focus"] .last .row { grid-template-columns: 2.9em 1fr auto; margin-bottom: 2px; padding: 8px 10px 24px; font-size: 30px; }
+[data-theme="focus"] .last .bar { left: 10px; right: 10px; bottom: 8px; height: 10px; }
+[data-theme="focus"] .last .who { font-size: 15px; }
+[data-theme="focus"] .last .note { font-size: 16px; }
+[data-theme="focus"] .list { gap: 0; }
+[data-theme="focus"] .list .row { padding: 4px 10px 7px; font-size: 15px; }
+[data-theme="focus"] .list .who { font-size: 12px; }
+[data-theme="focus"] .list .bar { bottom: 1px; height: 2px; }
+
+/* ---- ?test=1: the box that types as chat would, and the themes (not themed themselves) */
+.test { position: fixed; left: 50%; bottom: 48px; transform: translateX(-50%); width: 380px; max-width: calc(100vw - 32px); font-family: "Segoe UI", system-ui, sans-serif; }
+.test input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: #1d2130;
+  color: #f4f5f7;
+  font: inherit;
+  font-size: 15px;
+}
+.themes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.themes button {
+  padding: 5px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: #1d2130;
+  color: #e8ebf2;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.themes button[aria-pressed="true"] { border-color: transparent; background: #f5b942; color: #1b1405; }
+.test input:focus-visible, .themes button:focus-visible { outline: 2px solid #f5b942; outline-offset: 2px; }
+.theme-tip { margin: 6px 2px 0; color: #9aa3b5; font-size: 12px; }
+.backs { align-items: center; }
+.backs-label { margin-right: 2px; color: #9aa3b5; font-size: 12px; }
+
+/* the panel's size, shown for a moment while Ctrl+scroll changes it */
+.zoom-badge {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(17, 19, 26, 0.9);
+  color: #f4f5f7;
+  font: 13px "Segoe UI", system-ui, sans-serif;
+}
+
+/* ---- the page without a channel */
+.setup { width: 560px; max-height: none; }
+.setup p { color: var(--muted); line-height: 1.45; }
+.setup .cmd { color: var(--text); white-space: nowrap; }
+.setup code { display: block; padding: 8px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.06); color: var(--text); font-size: 13px; overflow-wrap: anywhere; }

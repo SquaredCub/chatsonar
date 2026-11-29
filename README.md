@@ -4,13 +4,24 @@ A word-guessing game for Twitch streams. There is a secret word; chat guesses, a
 close it is in meaning to the secret word (1 is the secret word itself). The closest guesses show on stream, so chat
 narrows in together.
 
-**Status: in development, not playable yet.**
+**Status: an early version, in testing.**
 
-## How it will work
+## How it works
 
-Add one page to OBS as a Browser Source, with your channel name in its address. The page reads your chat itself,
-inside your own OBS: nothing to install, no server, no account to start with. You and your moderators run the
-rounds from chat.
+Add one page to OBS as a Browser Source of 1920 × 1080, with your channel name in its address
+(`?channel=yourchannel`). Then type `!kindred setup` in your chat: the panel lists every command and setting (the
+cooldown, letting your moderators run the game, the delay before the next word, the look, the size). Only you can
+change the settings, and they're remembered. The panel's size also follows Ctrl+scroll in the source's Interact
+window (it stays sharp; Ctrl+0 resets). The page
+reads your chat itself, inside your own OBS: nothing to install, no server, no account. Chat guesses with any
+one-word message; Twitch emotes and longer messages are left alone. `!kindred start` (a new word), `!kindred hint`
+and `!kindred reveal` run the rounds: you, and your moderators if you allow them (`!kindred mods on`). `?test=1`
+plays without chat, typing into a box (`word` as you, `name: word` as a viewer, `mod name: word` as a moderator),
+with buttons to try the looks (focus, blocks, classic, glass).
+The page with no address options explains the rest.
+
+To try it on your own machine, serve this folder with any static web server and open `index.html` through it
+(the page loads its word data with `fetch`, which browsers refuse from a plain file).
 
 ## How the ranking works
 
@@ -21,6 +32,7 @@ rounds from chat.
 - A secret word's own family (hero, heroic, heroism) counts as one word.
 - The secret word leans gently toward its common dictionary meanings.
 
-Credits and licences: [CREDITS.md](CREDITS.md).
+Credits and licences: [CREDITS.md](CREDITS.md). The code is under the MIT License ([LICENSE](LICENSE)); the word
+data in `data/` under CC BY-SA 4.0.
 
 A game by SquaredCub.

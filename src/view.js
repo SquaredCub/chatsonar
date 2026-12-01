@@ -1,6 +1,7 @@
 // The overlay: the latest guess, every guess so far (closest first, scrolling), the round's end, and the streamer's
 // setup card (!kindred setup). Everything that comes from chat goes in as text (textContent), never as HTML. The look
 // is a theme: style.css, by data-theme.
+import { channelLogin } from "./chat.js";
 
 export const THEMES = ["focus", "blocks", "classic", "glass"];
 export const PREVIEWS = ["dark", "light", "checker"]; // the test page's background, outside OBS
@@ -137,7 +138,8 @@ export function createView(root, { top }) {
     },
 
     status(s, channel) {
-      state.textContent = s === "joined" ? "" : s === "connecting" ? `Connecting to ${channel}'s chat…` : `Chat disconnected, retrying…`;
+      state.textContent = s === "joined" ? "" : s === "connecting" ? `Connecting to ${channel}'s chat…`
+        : s === "missing" ? `No chat found for ${channel}: check the channel name in the address` : `Chat disconnected, retrying…`;
     },
 
     // a setting changed: say so for a moment
@@ -223,19 +225,65 @@ export function createView(root, { top }) {
   return view;
 }
 
-// no channel in the address: how to set it up
-export function setupView(root) {
+// an address to copy, and its Copy button. Copying refused (OBS's Interact window): the address is selected, for Ctrl+C
+function addressLine() {
+  const line = el("div", "address"), address = el("code"), copy = el("button", null, "Copy");
+  copy.type = "button";
+  let timer = 0;
+  copy.addEventListener("click", () => {
+    const pick = () => getSelection().selectAllChildren(address);
+    if (!navigator.clipboard) return pick();
+    navigator.clipboard.writeText(address.textContent).then(() => {
+      copy.textContent = "Copied";
+      clearTimeout(timer);
+      timer = setTimeout(() => (copy.textContent = "Copy"), 2000);
+    }, pick);
+  });
+  line.append(address, copy);
+  return { line, set(text, enabled = true) { address.textContent = text; copy.disabled = !enabled; } };
+}
+
+// no channel in the address, or one that can't be a Twitch login (asked): a welcome, the steps to add the game to a
+// stream, and a link to try it. The link for OBS is built from the channel typed here, so nobody edits it by hand.
+// Written for streamers, not developers: the address's other options are in the README.
+export function setupView(root, { asked = "" } = {}) {
   const here = `${location.origin}${location.pathname}`;
   const box = el("section", "panel setup");
   const title = el("h1");
   title.append("Kindred", el("sup", null, "2"));
-  box.append(title, el("p", null, "A word-guessing game for Twitch chat. There's a secret word; chat guesses one word at a time, and each guess gets a place by how close it is in meaning (1 is the secret word)."));
-  box.append(el("p", null, "Add this page to OBS as a Browser Source, 1920 × 1080, with your channel in the address:"), el("code", null, `${here}?channel=yourchannel`));
-  const cmds = el("p");
-  cmds.append("Then type ", el("span", "cmd", "!kindred setup"), " in your chat: the panel lists every command and setting (cooldown, moderators, the look, the size). Only you can change them; they're remembered.");
-  box.append(cmds);
-  box.append(el("p", null, "The panel's size also follows Ctrl+scroll in the source's Interact window (Ctrl+0 resets). It stays sharp."));
-  box.append(el("p", null, "Try it without chat:"), el("code", null, `${here}?test=1`));
-  box.append(el("p", "small", `Starting values in the address, if you like: &theme=${THEMES.join("|")}, &zoom=1.5, &cooldown=2, &next=30 (seconds before the next word), &mods=1, &top=20 (only the closest 20 show).`));
+  const intro = el("div", "intro");
+  intro.append(title, el("p", "lead", "A word-guessing game for your Twitch chat."),
+    el("p", null, "There's a secret word. Your viewers guess it by typing one word in chat, and each guess gets a number for how close it is in meaning: the lower, the closer. Number 1 is the secret word. Chat narrows in on it together until someone finds it."));
+  box.append(intro);
+  if (asked) box.append(el("p", "warn", `The link you used has “${asked}” as its channel, which isn't a Twitch channel name. Type your channel below to get the right link.`));
+
+  const field = el("label", "channel-field"), input = el("input");
+  Object.assign(input, { value: asked, placeholder: "yourchannel", spellcheck: false, autocomplete: "off" });
+  field.append(el("span", "say", "Type your Twitch channel name"), input);
+  const hint = el("p", "warn small"), obs = addressLine();
+  const show = () => {
+    const login = channelLogin(input.value);
+    obs.set(`${here}?channel=${login || "yourchannel"}`, !!login);
+    hint.textContent = input.value.trim() && !login ? "That can't be a Twitch channel: names only use letters, numbers and _." : "";
+  };
+  input.addEventListener("input", show);
+  show();
+  const step = (...parts) => { const li = el("li"); li.append(...parts); return li; };
+  const steps = el("ol", "steps");
+  steps.append(
+    step(field, hint),
+    step(el("span", "say", "Copy your game's link"), obs.line),
+    step("In OBS, add a ", el("b", null, "Browser"), " source. Paste the link in its URL box, and set its width to 1920 and its height to 1080."),
+    step("Type ", el("span", "cmd", "!kindred setup"), " in your chat to see every command: a new word, a hint, the look, the size. ",
+      el("span", "muted", "Only you can change the settings, and they're remembered.")),
+  );
+  const add = el("div", "part");
+  add.append(el("h2", null, "Add it to your stream"), steps);
+
+  const tryIt = addressLine();
+  tryIt.set(`${here}?test=1`);
+  const first = el("div", "part");
+  first.append(el("h2", null, "Try it first"), el("p", null, "Play a round on your own, without chat: open this link in your browser and type the guesses yourself."), tryIt.line);
+  box.append(add, first);
   root.replaceChildren(box);
 }

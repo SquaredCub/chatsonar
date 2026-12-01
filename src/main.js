@@ -10,11 +10,12 @@
 // panel's size comes from the zoom, which lays it out again rather than stretching it, so it stays sharp.
 import { loadData } from "./data.js";
 import { Game } from "./game.js";
-import { connectChat } from "./chat.js";
+import { connectChat, channelLogin } from "./chat.js";
 import { createView, setupView, THEMES, PREVIEWS } from "./view.js";
 
 const q = new URLSearchParams(location.search);
-const channel = (q.get("channel") || "").trim().toLowerCase().replace(/^#/, "");
+const asked = (q.get("channel") || "").trim();
+const channel = channelLogin(asked) || ""; // a name that can't be a Twitch login: the instructions page says so
 const test = q.has("test");
 const inObs = !!window.obsstudio; // OBS's browser source adds it
 const num = (k, d) => (q.has(k) && Number.isFinite(Number(q.get(k))) ? Number(q.get(k)) : d);
@@ -93,7 +94,7 @@ addEventListener("keydown", (e) => {
 });
 
 const root = document.getElementById("app");
-if (!channel && !test) setupView(root);
+if (!channel && !test) setupView(root, { asked });
 else run().catch((e) => { root.textContent = `Kindred² couldn't start: ${e.message}`; });
 
 async function run() {

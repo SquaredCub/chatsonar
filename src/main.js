@@ -46,13 +46,14 @@ const tidy = (key, v) => {
 const resolve = () => { for (const k of Object.keys(DEFAULTS)) settings[k] = [changed[k], fromAddress[k], DEFAULTS[k]].map((v) => (v === undefined ? null : tidy(k, v))).find((v) => v !== null); };
 resolve();
 
-let view = null, game = null, testTools = null;
+let view = null, game = null, testTools = null, onSettings = null;
 const apply = () => {
   html.dataset.theme = settings.theme;
   html.style.setProperty("--zoom", String(settings.zoom));
   if (game) game.cooldown = settings.cooldown;
   testTools?.setTheme(settings.theme);
   view?.refreshSetup(settings);
+  onSettings?.(); // the game's side, once it runs (run())
 };
 const change = (key, value, note = true) => {
   const v = tidy(key, value);
@@ -127,6 +128,15 @@ async function run() {
     view.render(game, { nextIn: nextAt ? Math.max(0, Math.ceil((nextAt - Date.now()) / 1000)) : 0 });
   };
   const update = () => { frame ||= requestAnimationFrame(draw); };
+  // a new delay (!kindred delay, !kindred reset) starts the countdown again with it, or cancels it (0); draw() alone
+  // wouldn't see it: between rounds nothing redraws, and a running countdown keeps its end
+  let delay = settings.delay;
+  onSettings = () => {
+    if (settings.delay === delay) return;
+    delay = settings.delay;
+    nextAt = 0;
+    update();
+  };
   setInterval(() => {
     if (game.tick()) update(); // words held during a viewer's cooldown
     if (!nextAt) return;
@@ -150,12 +160,13 @@ async function run() {
       return;
     }
     if (!streamer) return;
+    const n = arg !== "" && Number.isFinite(Number(arg)) ? Number(arg) : null; // "" would be 0: "!kindred delay" alone
     if (word === "setup" || word === "") view.toggleSetup(settings);
     else if (word === "mods" && /^(on|off)$/.test(arg)) change("mods", arg === "on");
-    else if (word === "cooldown") change("cooldown", arg);
-    else if (word === "delay") change("delay", arg);
+    else if (word === "cooldown" && n !== null) change("cooldown", n);
+    else if (word === "delay" && n !== null) change("delay", n);
     else if (word === "theme") change("theme", arg);
-    else if (word === "size") change("zoom", Number(arg) / 100);
+    else if (word === "size" && n !== null) change("zoom", n / 100);
     else if (word === "reset") {
       changed = {};
       remember(SETTINGS_KEY, "{}");
@@ -167,7 +178,7 @@ async function run() {
   const onMessage = (m) => {
     if (m.action) return;
     const text = m.text.trim();
-    const cmd = text.match(/^!kindred(?:\s+(\w+))?(?:\s+(\S+))?/i);
+    const cmd = text.match(/^!kindred(?=\s|$)(?:\s+(\w+))?(?:\s+(\S+))?/i); // not !kindredx, !kindred-setup
     if (cmd) { command(m, (cmd[1] || "").toLowerCase(), (cmd[2] || "").toLowerCase()); return; }
     if (m.emotes) return; // a Twitch emote is a word too (Kappa): not a guess
     const one = text.match(/^["'(]*([A-Za-z]{2,24})[.!?"')]*$/);

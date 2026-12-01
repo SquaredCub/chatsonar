@@ -24,7 +24,7 @@ const remember = (k, v) => { try { localStorage.setItem(k, v); } catch { /* not 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 
 // ---- settings: defaults, then the address's, then what the streamer changed (chat, Ctrl+scroll, test buttons)
-const DEFAULTS = { theme: "focus", zoom: 1, cooldown: test ? 0 : 2, delay: 30, mods: false };
+const DEFAULTS = { theme: "focus", zoom: 1, cooldown: test ? 0 : 1, delay: 30, mods: false };
 const LIMITS = { zoom: [0.5, 4], cooldown: [0, 60], delay: [0, 600] };
 const fromAddress = {};
 if (THEMES.includes(q.get("theme"))) fromAddress.theme = q.get("theme");
@@ -128,6 +128,7 @@ async function run() {
   };
   const update = () => { frame ||= requestAnimationFrame(draw); };
   setInterval(() => {
+    if (game.tick()) update(); // words held during a viewer's cooldown
     if (!nextAt) return;
     if (Date.now() >= nextAt) { nextAt = 0; game.start(); }
     update();
@@ -172,7 +173,7 @@ async function run() {
     const one = text.match(/^["'(]*([A-Za-z]{2,24})[.!?"')]*$/);
     if (!one) return;
     const r = game.guess(m.user, m.name, one[1]);
-    if (!["inactive", "cooldown", "blocked"].includes(r)) update();
+    if (r !== "inactive" && r !== "held") update();
   };
 
   if (channel) connectChat({ channel, onMessage, onStatus: (s) => view.status(s, channel) });

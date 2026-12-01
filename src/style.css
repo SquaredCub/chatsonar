@@ -6,7 +6,7 @@
   --panel: rgba(17, 19, 26, 0.9);
   --line: rgba(255, 255, 255, 0.08);
   --text: #f4f5f7;
-  --muted: #9aa3b5;
+  --muted: #bcc3d1; /* 8:1 on the panel over a white scene (#9aa3b5 was 5.6:1, thin on a compressed stream) */
   --accent: #f5b942;
   --kin: #ff6b5e;
   --close: #ff9f43;
@@ -55,8 +55,27 @@ h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 0.3px; }
 h1 sup { margin-left: 1px; color: var(--accent); font-size: 0.6em; }
 .meta { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 
-.last { min-height: 36px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.last { min-height: 36px; padding-bottom: 8px; border-bottom: 1px solid var(--line); } /* the note line (.aside) ends it */
 .note { padding: 7px 8px; color: var(--muted); font-size: 14px; }
+.last .note { color: var(--text); }
+/* a word that didn't land (game.note): a smaller line under the latest guess for a few seconds, then it fades
+   (view.js sets the animation). Always there, so the list doesn't jump when one comes or goes. */
+.aside {
+  --band: var(--far);
+  display: flex;
+  gap: 5px;
+  min-height: 1.45em;
+  margin-top: 6px;
+  padding: 2px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+.aside .who { flex: none; max-width: 10em; font-size: inherit; }
+.aside .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.aside .place { color: var(--band); font-variant-numeric: tabular-nums; }
+@keyframes note-life { 0% { opacity: 0; } 4%, 85% { opacity: 1; } 100% { opacity: 0; } }
 .small { font-size: 12px; }
 
 .list {
@@ -132,8 +151,8 @@ h1 sup { margin-left: 1px; color: var(--accent); font-size: 0.6em; }
   padding: 4px 10px;
   overflow: hidden;
   border-radius: 6px;
-  background: rgba(17, 19, 26, 0.6);
-  color: rgba(222, 227, 236, 0.85);
+  background: rgba(17, 19, 26, 0.75);
+  color: #eef1f5; /* 7:1 over a white scene */
   font: 12px "Segoe UI", system-ui, sans-serif;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -177,23 +196,27 @@ h1 sup { margin-left: 1px; color: var(--accent); font-size: 0.6em; }
 /* ---- glass: no panel; each row on its own dark strip, the bars glowing, for when the scene should show */
 [data-theme="glass"] { --panel: transparent; --line: transparent; --text: #ffffff; --muted: #d9dee7; --scroll: rgba(255, 255, 255, 0.4); }
 [data-theme="glass"] .panel { padding: 0; border-radius: 0; box-shadow: none; }
+/* the header, the prompt, the footer on dark strips like the rows: a text shadow alone blurred into a bright scene */
 [data-theme="glass"] header, [data-theme="glass"] .last .note, [data-theme="glass"] .foot, [data-theme="glass"] .status {
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.7);
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(8, 10, 16, 0.8);
 }
-[data-theme="glass"] header { padding: 0 6px; }
+[data-theme="glass"] .status { padding: 4px 10px; }
 [data-theme="glass"] .last { border-bottom: 0; }
 [data-theme="glass"] .list { gap: 4px; }
-[data-theme="glass"] .row { background: rgba(8, 10, 16, 0.66); border-radius: 10px; }
-[data-theme="glass"] .row.latest { background: rgba(8, 10, 16, 0.82); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+[data-theme="glass"] .row { background: rgba(8, 10, 16, 0.8); border-radius: 10px; } /* 4:1+ for every place colour over white */
+[data-theme="glass"] .row.latest { background: rgba(8, 10, 16, 0.88); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+[data-theme="glass"] .aside:not(:empty) { background: rgba(8, 10, 16, 0.8); }
 [data-theme="glass"] .bar { opacity: 1; box-shadow: 0 0 8px var(--band), 0 0 2px var(--band); }
-[data-theme="glass"] .banner { margin-bottom: 8px; border-radius: 12px; background: rgba(8, 10, 16, 0.72); }
-[data-theme="glass"] .foot { padding: 6px 6px 0; }
+[data-theme="glass"] .banner { margin-bottom: 8px; border-radius: 12px; background: rgba(8, 10, 16, 0.8); }
 
 /* ---- focus (the default): the latest guess big, on a thick segmented meter; the list compact below it */
 [data-theme="focus"] .last .row { grid-template-columns: 2.9em 1fr auto; margin-bottom: 2px; padding: 8px 10px 24px; font-size: 30px; }
 [data-theme="focus"] .last .bar { left: 10px; right: 10px; bottom: 8px; height: 10px; }
 [data-theme="focus"] .last .who { font-size: 15px; }
 [data-theme="focus"] .last .note { font-size: 16px; }
+[data-theme="focus"] .aside { font-size: 15px; }
 [data-theme="focus"] .list { gap: 0; }
 [data-theme="focus"] .list .row { padding: 4px 10px 7px; font-size: 15px; }
 [data-theme="focus"] .list .who { font-size: 12px; }

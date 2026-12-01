@@ -6,6 +6,7 @@ export const THEMES = ["focus", "blocks", "classic", "glass"];
 export const PREVIEWS = ["dark", "light", "checker"]; // the test page's background, outside OBS
 const SETUP_OPEN_MS = 60000;
 const MAX_ROWS = 150;
+const NOTE_MS = 3000; // how long a word that didn't land is told under the latest guess (game.note)
 
 const BANDS = [[50, "kin"], [300, "close"], [1500, "near"], [Infinity, "far"]];
 const bandOf = (place) => (place === 1 ? "found" : BANDS.find(([max]) => place <= max)[1]);
@@ -26,6 +27,17 @@ function row(entry, size, latest) {
   li.style.setProperty("--fill10", (Math.max(1, Math.round(closeness * 10)) / 10).toFixed(1));
   li.append(el("i", "bar"));
   return li;
+}
+
+// what became of a word that didn't land on the board (game.note): who typed it, then what. An unknown or blocked word
+// isn't repeated: chat could put anything on the stream that way.
+function noteLine(n, cooldown) {
+  const what = el("span", "what");
+  if (n.status === "repeat") what.append(el("b", null, `“${n.word}”`), " was already guessed: ", el("b", `band-${bandOf(n.entry.place)} place`, String(n.entry.place)));
+  else if (n.status === "unknown") what.append("not in the word list");
+  else if (n.status === "blocked") what.append("that word isn't allowed");
+  else what.append(cooldown === 1 ? "too fast, one word a second" : `too fast, one word every ${cooldown} s`);
+  return [el("span", "who", `${n.name}:`), what];
 }
 
 // the setup card's content: every command, with the settings' current values
@@ -93,15 +105,23 @@ export function createView(root, { top }) {
       else if (game.found) {
         banner.append(el("div", "note", game.found.revealed ? "The word was" : `${game.found.name} found it in ${game.found.n} ${game.found.n === 1 ? "guess" : "guesses"}!`));
         banner.append(el("div", "big", game.secretWord));
-        if (nextIn) banner.append(el("div", "note small", `Next word in ${nextIn} s`));
+        // guesses typed now are dropped: say when the next word comes
+        banner.append(el("div", "note small", nextIn ? `Next word in ${nextIn} s` : "Waiting for the next word"));
       }
       last.replaceChildren();
       last.hidden = !!game.found;
       const l = game.last;
-      if (l?.status === "new") last.append(row(l.entry, size, true));
-      else if (l?.status === "repeat") last.append(el("div", "note", `“${l.word}” was already guessed by ${l.entry.hint ? "a hint" : l.entry.name}: ${l.entry.place}`));
-      else if (l?.status === "unknown") last.append(el("div", "note", `“${l.word}” isn't in Kindred's word list`));
+      if (l) last.append(row(l.entry, size, true));
       else last.append(el("div", "note", game.ranking && !game.found ? "Guess the secret word: one word in chat" : ""));
+      // under it, the latest word that didn't land, for NOTE_MS: a line of its own, so it never hides a guess's place.
+      // Always there (empty when there's no note) so the list doesn't jump; its fade picks up where it was at each redraw.
+      const n = game.note, age = n ? game.now() - n.at : Infinity;
+      const aside = el("div", "aside");
+      if (age < NOTE_MS) {
+        aside.append(...noteLine(n, game.cooldown));
+        aside.style.animation = `note-life ${NOTE_MS}ms linear ${-age}ms forwards`;
+      }
+      last.append(aside);
       // at most MAX_ROWS rows: on stream only the first dozen show, and thousands of rows would slow every redraw
       const scroll = list.scrollTop;
       const shown = game.closest(Math.min(top, MAX_ROWS));

@@ -51,6 +51,9 @@ expect("hint", [hint, game.last.entry.place], ([w, p]) => typeof w === "string" 
 const before = game.closest(3).map((g) => `${g.word} ${g.place}`);
 const again = new Game(data, { cooldown: 2, store });
 expect("reload restores the round", again.restore() && again.closest(3).map((g) => `${g.word} ${g.place}`), (c) => JSON.stringify(c) === JSON.stringify(before));
+const older = { ...saved, guesses: [...saved.guesses, [blockedWord, "gu", "gu", 0]] }; // saved before a data update blocked it
+const reloaded = new Game(data, { store: { load: () => older } });
+expect("a word blocked since the round was saved isn't restored", reloaded.restore() && reloaded.guesses.has(data.index.get(blockedWord)), (has) => has === false);
 expect("found by guessing it", say("di", "hero"), (r) => r === "found");
 expect("after the find, guesses are ignored", say("ed", "sword"), (r) => r === "inactive");
 game.begin(k);

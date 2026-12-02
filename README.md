@@ -77,7 +77,12 @@ with `fetch`). `node test/check.mjs` plays a scripted round on the word data and
 
 ## Credits and licences
 
-[CREDITS.md](CREDITS.md). The code is under the MIT License ([LICENSE](LICENSE)); the word data in `data/` is under
-CC BY-SA 4.0, not MIT ([data/README.md](data/README.md)).
+[CREDITS.md](CREDITS.md). Two licences, one for each part:
+
+- **The code** (everything outside `data/`): the MIT License, [LICENSE](LICENSE).
+- **The word data** (the files in `data/`): CC BY-SA 4.0, not MIT, [LICENSE-DATA](LICENSE-DATA). It's built from
+  ConceptNet Numberbatch, which is CC BY-SA; what each file holds: [data/README.md](data/README.md).
+
+Neither licence covers the name ChatSonar² or its logo.
 
 A game by SquaredCub.

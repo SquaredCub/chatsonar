@@ -1,7 +1,7 @@
 # ChatSonar²'s word data
 
 **Licence: these files are under the Creative Commons Attribution-ShareAlike 4.0 license (CC BY-SA 4.0),
-https://creativecommons.org/licenses/by-sa/4.0/, not under the MIT License that covers the game's code.** They are
+[LICENSE-DATA](../LICENSE-DATA), not under the MIT License that covers the game's code.** They are
 built from ConceptNet Numberbatch, which is CC BY-SA 4.0: if you share these files or data made from them, credit the
 sources ([CREDITS.md](../CREDITS.md)) and share it under the same license.
 

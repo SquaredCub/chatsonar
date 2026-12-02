@@ -183,7 +183,9 @@ async function run() {
       return;
     }
     if (!streamer) return;
-    const n = arg !== "" && Number.isFinite(Number(arg)) ? Number(arg) : null; // "" would be 0: "!sonar delay" alone
+    // "" would be 0 ("!sonar delay" alone); a size can come with its % ("!sonar size 150%")
+    const number = word === "size" ? arg.replace(/%$/, "") : arg;
+    const n = number !== "" && Number.isFinite(Number(number)) ? Number(number) : null;
     if (word === "setup" || word === "") view.toggleSetup(settings);
     else if (word === "mods" && /^(on|off)$/.test(arg)) change("mods", arg === "on");
     else if (word === "cooldown" && n !== null) change("cooldown", n);

@@ -25,7 +25,8 @@ Words never shown or picked: from the "List of Dirty, Naughty, Obscene, and Othe
 https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words, under CC BY 4.0.
 
 The game's word data (the files in `data/`) is shared under the Creative Commons Attribution-ShareAlike 4.0
-license, https://creativecommons.org/licenses/by-sa/4.0/. The game's code is under the MIT License (`LICENSE`).
+license (`LICENSE-DATA`), https://creativecommons.org/licenses/by-sa/4.0/. The game's code is under the MIT License
+(`LICENSE`).
 
 ## WordNet
 

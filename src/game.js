@@ -180,7 +180,8 @@ export class Game {
     this.begin(k);
     for (const [word, user, name, hint] of s.guesses || []) {
       const i = this.data.index.get(word);
-      if (i === undefined || this.guesses.has(i)) continue;
+      // a word blocked since it was saved (a data update) stays off the board, as it would if typed now
+      if (i === undefined || this.guesses.has(i) || this.data.blocked.has(i)) continue;
       const entry = { i, word, place: this.ranking.place(i), user, name, n: ++this.count, hint: !!hint };
       this.add(entry);
     }

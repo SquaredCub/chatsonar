@@ -1,5 +1,5 @@
 // The overlay: the latest guess, every guess so far (closest first, scrolling), the round's end, and the streamer's
-// setup card (!kindred setup). Everything that comes from chat goes in as text (textContent), never as HTML. The look
+// setup card (!sonar setup). Everything that comes from chat goes in as text (textContent), never as HTML. The look
 // is a theme: style.css, by data-theme.
 import { channelLogin } from "./chat.js";
 
@@ -48,17 +48,17 @@ function setupContent(s) {
     el("h2", null, "Setup"),
     el("p", "card-note", "Type these in your chat. Only you can change the settings."),
     el("h3", null, s.mods ? "Run the game: you and your moderators" : "Run the game: only you"),
-    line("!kindred start", "A new word, also mid-round"),
-    line("!kindred hint", "A free word, halfway to the best guess"),
-    line("!kindred reveal", "Show the word and end the round"),
+    line("!sonar start", "A new word, also mid-round"),
+    line("!sonar hint", "A free word, halfway to the best guess"),
+    line("!sonar reveal", "Show the word and end the round"),
     el("h3", null, "Settings"),
-    line("!kindred mods on|off", `Let your moderators run the game. Now: ${s.mods ? "on" : "off"}`),
-    line("!kindred cooldown <seconds>", `Time between one viewer's guesses. Now: ${s.cooldown} s`),
-    line("!kindred delay <seconds>", `Time before the next word after a find; 0 waits for !kindred start. Now: ${s.delay} s`),
-    line("!kindred theme <name>", `The look: ${THEMES.join(", ")}. Now: ${s.theme}`),
-    line("!kindred size <percent>", `The panel's size. Now: ${Math.round(s.zoom * 100)}%`),
-    line("!kindred reset", "All settings back to their defaults"),
-    line("!kindred setup", "Hide this list (it also closes by itself after a minute)"),
+    line("!sonar mods on|off", `Let your moderators run the game. Now: ${s.mods ? "on" : "off"}`),
+    line("!sonar cooldown <seconds>", `Time between one viewer's guesses. Now: ${s.cooldown} s`),
+    line("!sonar delay <seconds>", `Time before the next word after a find; 0 waits for !sonar start. Now: ${s.delay} s`),
+    line("!sonar theme <name>", `The look: ${THEMES.join(", ")}. Now: ${s.theme}`),
+    line("!sonar size <percent>", `The panel's size. Now: ${Math.round(s.zoom * 100)}%`),
+    line("!sonar reset", "All settings back to their defaults"),
+    line("!sonar setup", "Hide this list (it also closes by itself after a minute)"),
   ];
 }
 
@@ -66,7 +66,7 @@ export function createView(root, { top }) {
   root.replaceChildren();
   const panel = el("section", "panel");
   const title = el("h1");
-  title.append("Kindred", el("sup", null, "2"));
+  title.append("ChatSonar", el("sup", null, "2"));
   const meta = el("span", "meta");
   const header = el("header");
   header.append(title, meta);
@@ -79,7 +79,7 @@ export function createView(root, { top }) {
   root.append(panel);
   // the credits: outside the panel, at the very bottom of the page
   document.querySelector("body > .credit")?.remove();
-  document.body.append(el("p", "credit", "Kindred² by SquaredCub. Word data: ConceptNet Numberbatch and others, CC BY-SA 4.0."));
+  document.body.append(el("p", "credit", "ChatSonar² by SquaredCub. Word data: ConceptNet Numberbatch and others, CC BY-SA 4.0."));
   const zoomBadge = el("div", "zoom-badge");
   zoomBadge.hidden = true;
   document.body.append(zoomBadge);
@@ -102,7 +102,7 @@ export function createView(root, { top }) {
       const size = game.ranking?.size ?? 2;
       banner.replaceChildren();
       banner.hidden = !game.found && !!game.ranking;
-      if (!game.ranking) banner.append(el("div", "note", "Waiting for a word: !kindred start"));
+      if (!game.ranking) banner.append(el("div", "note", "Waiting for a word: !sonar start"));
       else if (game.found) {
         banner.append(el("div", "note", game.found.revealed ? "The word was" : `${game.found.name} found it in ${game.found.n} ${game.found.n === 1 ? "guess" : "guesses"}!`));
         banner.append(el("div", "big", game.secretWord));
@@ -150,7 +150,7 @@ export function createView(root, { top }) {
       flashTimer = setTimeout(() => (flash.hidden = true), 4000);
     },
 
-    // !kindred setup: the commands and settings, until it's typed again or a minute passes
+    // !sonar setup: the commands and settings, until it's typed again or a minute passes
     toggleSetup(settings) {
       setupOpen = !setupOpen;
       clearTimeout(setupTimer);
@@ -167,7 +167,7 @@ export function createView(root, { top }) {
       setupTimer = setTimeout(() => view.toggleSetup(settings), SETUP_OPEN_MS);
     },
 
-    // the panel's size changed (Ctrl+scroll, !kindred size): show it for a moment
+    // the panel's size changed (Ctrl+scroll, !sonar size): show it for a moment
     zoomed(z) {
       zoomBadge.textContent = `Size ${Math.round(z * 100)}%  (Ctrl+0 resets)`;
       zoomBadge.hidden = false;
@@ -182,14 +182,14 @@ export function createView(root, { top }) {
       const tools = el("div", "test");
       const form = el("form");
       const input = el("input");
-      input.placeholder = "word (you)   name: word (a viewer)   mod name: !kindred hint";
+      input.placeholder = "word (you)   name: word (a viewer)   mod name: !sonar hint";
       form.append(input);
       form.addEventListener("submit", (e) => { e.preventDefault(); if (input.value.trim()) send(input.value.trim()); input.value = ""; });
       const themes = el("div", "themes");
       const tip = el("p", "theme-tip");
       const setTheme = (name) => {
         for (const b of themes.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.theme === name));
-        tip.textContent = `In OBS: !kindred theme ${name} in your chat, or &theme=${name} in the address.`;
+        tip.textContent = `In OBS: !sonar theme ${name} in your chat, or &theme=${name} in the address.`;
       };
       for (const name of THEMES) {
         const b = el("button", null, name[0].toUpperCase() + name.slice(1));
@@ -250,7 +250,7 @@ export function setupView(root, { asked = "" } = {}) {
   const here = `${location.origin}${location.pathname}`;
   const box = el("section", "panel setup");
   const title = el("h1");
-  title.append("Kindred", el("sup", null, "2"));
+  title.append("ChatSonar", el("sup", null, "2"));
   const intro = el("div", "intro");
   intro.append(title, el("p", "lead", "A word-guessing game for your Twitch chat."),
     el("p", null, "There's a secret word. Your viewers guess it by typing one word in chat, and each guess gets a number for how close it is in meaning: the lower, the closer. Number 1 is the secret word. Chat narrows in on it together until someone finds it."));
@@ -274,7 +274,7 @@ export function setupView(root, { asked = "" } = {}) {
     step(field, hint),
     step(el("span", "say", "Copy your game's link"), obs.line),
     step("In OBS, add a ", el("b", null, "Browser"), " source. Paste the link in its URL box, and set its width to 1920 and its height to 1080."),
-    step("Type ", el("span", "cmd", "!kindred setup"), " in your chat to see every command: a new word, a hint, the look, the size. ",
+    step("Type ", el("span", "cmd", "!sonar setup"), " in your chat to see every command: a new word, a hint, the look, the size. ",
       el("span", "muted", "Only you can change the settings, and they're remembered.")),
   );
   const add = el("div", "part");

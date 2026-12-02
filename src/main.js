@@ -1,10 +1,10 @@
-// Kindred²'s page: the settings, the word data, the game, chat and the view, wired together.
+// ChatSonar²'s page: the settings, the word data, the game, chat and the view, wired together.
 //   ?channel=<name>   play with that channel's chat
 //   ?test=1           a box that types as chat would, without Twitch (see testLine below)
 //   &bg=101318        a background colour instead of transparent
 //   &top=20           only the closest 20 guesses show (all of them by default, scrolling)
-// Settings: the streamer changes them from chat (!kindred setup lists the commands), remembered in this browser per
-// channel (OBS's source keeps its storage). The address gives their starting values; !kindred reset goes back to
+// Settings: the streamer changes them from chat (!sonar setup lists the commands), remembered in this browser per
+// channel (OBS's source keeps its storage). The address gives their starting values; !sonar reset goes back to
 // those: &theme=focus  &zoom=1.5  &cooldown=2  &next=30 (the delay before the next word)  &mods=1
 // In OBS: a Browser Source of 1920 x 1080 (the canvas), so the page renders at the stream's own resolution; the
 // panel's size comes from the zoom, which lays it out again rather than stretching it, so it stays sharp.
@@ -23,6 +23,14 @@ const html = document.documentElement;
 const stored = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const remember = (k, v) => { try { localStorage.setItem(k, v); } catch { /* not remembered */ } };
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+// the game was Kindred² until 2026-12-02: what it saved (settings, the round, the preview) carries over once
+try {
+  for (const k of Object.keys(localStorage).filter((k) => k.startsWith("kindred:"))) {
+    const to = `chatsonar:${k.slice(8)}`;
+    if (localStorage.getItem(to) === null) localStorage.setItem(to, localStorage.getItem(k));
+    localStorage.removeItem(k);
+  }
+} catch { /* storage off */ }
 
 // ---- settings: defaults, then the address's, then what the streamer changed (chat, Ctrl+scroll, test buttons)
 const DEFAULTS = { theme: "focus", zoom: 1, cooldown: test ? 0 : 1, delay: 30, mods: false };
@@ -33,7 +41,7 @@ if (num("zoom", 0) > 0) fromAddress.zoom = num("zoom", 1);
 if (q.has("cooldown")) fromAddress.cooldown = num("cooldown", DEFAULTS.cooldown);
 if (q.has("next")) fromAddress.delay = num("next", DEFAULTS.delay);
 if (q.has("mods")) fromAddress.mods = q.get("mods") === "1";
-const SETTINGS_KEY = `kindred:settings:${channel || "test"}`;
+const SETTINGS_KEY = `chatsonar:settings:${channel || "test"}`;
 let changed = {};
 try { changed = JSON.parse(stored(SETTINGS_KEY)) || {}; } catch { /* none */ }
 const settings = {};
@@ -69,13 +77,13 @@ const change = (key, value, note = true) => {
 const NOTES = {
   mods: (on) => (on ? "Moderators can now run the game" : "Only you can run the game now"),
   cooldown: (s) => (s ? `${s} s between one viewer's guesses` : "No wait between one viewer's guesses"),
-  delay: (s) => (s ? `The next word comes ${s} s after a find` : "After a find, the next word waits for !kindred start"),
+  delay: (s) => (s ? `The next word comes ${s} s after a find` : "After a find, the next word waits for !sonar start"),
   theme: (t) => `Look: ${t}`,
 };
 apply();
 
 // the page's background: transparent in OBS; in a browser, a preview ground (the test page's buttons pick it)
-const PREVIEW_KEY = "kindred:preview";
+const PREVIEW_KEY = "chatsonar:preview";
 let preview = PREVIEWS.includes(stored(PREVIEW_KEY)) ? stored(PREVIEW_KEY) : "dark";
 if (/^[0-9a-f]{6}$/i.test(q.get("bg") || "")) html.style.setProperty("--page", `#${q.get("bg")}`);
 else if (!inObs) html.dataset.preview = preview;
@@ -95,13 +103,13 @@ addEventListener("keydown", (e) => {
 
 const root = document.getElementById("app");
 if (!channel && !test) setupView(root, { asked });
-else run().catch((e) => { root.textContent = `Kindred² couldn't start: ${e.message}`; });
+else run().catch((e) => { root.textContent = `ChatSonar² couldn't start: ${e.message}`; });
 
 async function run() {
   view = createView(root, { top: num("top", Infinity) });
   view.loading();
   const data = await loadData();
-  const key = `kindred:${channel || "test"}`;
+  const key = `chatsonar:${channel || "test"}`;
   // the round, saved for a reload at most once a second (a busy chat sends hundreds of guesses a second), and when
   // the page goes away
   let pending = null, saveTimer = 0;
@@ -129,7 +137,7 @@ async function run() {
     view.render(game, { nextIn: nextAt ? Math.max(0, Math.ceil((nextAt - Date.now()) / 1000)) : 0 });
   };
   const update = () => { frame ||= requestAnimationFrame(draw); };
-  // a new delay (!kindred delay, !kindred reset) starts the countdown again with it, or cancels it (0); draw() alone
+  // a new delay (!sonar delay, !sonar reset) starts the countdown again with it, or cancels it (0); draw() alone
   // wouldn't see it: between rounds nothing redraws, and a running countdown keeps its end
   let delay = settings.delay;
   onSettings = () => {
@@ -145,7 +153,7 @@ async function run() {
     update();
   }, 250);
 
-  // ---- commands. The game's: the streamer, and moderators when allowed (!kindred mods on). The settings: the
+  // ---- commands. The game's: the streamer, and moderators when allowed (!sonar mods on). The settings: the
   // streamer only, the account whose login is the channel's. Never from another channel's chat in a shared session
   // (its badges would be that channel's).
   const GAME = { start: "start", new: "start", next: "start", skip: "start", hint: "hint", reveal: "reveal" };
@@ -161,7 +169,7 @@ async function run() {
       return;
     }
     if (!streamer) return;
-    const n = arg !== "" && Number.isFinite(Number(arg)) ? Number(arg) : null; // "" would be 0: "!kindred delay" alone
+    const n = arg !== "" && Number.isFinite(Number(arg)) ? Number(arg) : null; // "" would be 0: "!sonar delay" alone
     if (word === "setup" || word === "") view.toggleSetup(settings);
     else if (word === "mods" && /^(on|off)$/.test(arg)) change("mods", arg === "on");
     else if (word === "cooldown" && n !== null) change("cooldown", n);
@@ -179,7 +187,7 @@ async function run() {
   const onMessage = (m) => {
     if (m.action) return;
     const text = m.text.trim();
-    const cmd = text.match(/^!kindred(?=\s|$)(?:\s+(\w+))?(?:\s+(\S+))?/i); // not !kindredx, !kindred-setup
+    const cmd = text.match(/^!sonar(?=\s|$)(?:\s+(\w+))?(?:\s+(\S+))?/i); // not !sonarx, !sonar-setup
     if (cmd) { command(m, (cmd[1] || "").toLowerCase(), (cmd[2] || "").toLowerCase()); return; }
     if (m.emotes) return; // a Twitch emote is a word too (Kappa): not a guess
     const one = text.match(/^["'(]*([A-Za-z]{2,24})[.!?"')]*$/);

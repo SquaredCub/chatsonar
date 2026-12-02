@@ -1,4 +1,4 @@
-// Loads the word data (data/, built by Kindred²'s data build; CC BY-SA 4.0, see CREDITS.md).
+// Loads the word data (data/, built by ChatSonar²'s data build; CC BY-SA 4.0, see CREDITS.md).
 export async function loadData(base = new URL("../data/", import.meta.url)) {
   const get = async (file, as) => {
     const r = await fetch(new URL(file, base));

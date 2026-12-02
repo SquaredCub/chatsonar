@@ -1,6 +1,6 @@
 # Credits
 
-Kindred² is a game by SquaredCub.
+ChatSonar² is a game by SquaredCub.
 
 ## Data
 

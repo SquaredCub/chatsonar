@@ -1,4 +1,4 @@
-/* Kindred²: an overlay for OBS. The page is transparent; the panel carries its own background and fits the source's
+/* ChatSonar²: an overlay for OBS. The page is transparent; the panel carries its own background and fits the source's
    height, its list of guesses scrolling. The look is a theme (data-theme on <html>, view.js's THEMES): classic is
    the base below; the others override it further down. */
 :root {
@@ -163,7 +163,7 @@ h1 sup { margin-left: 1px; color: var(--accent); font-size: 0.6em; }
 /* a setting changed: said for a moment under the header */
 .flash { margin: 0; padding: 8px 10px; border-radius: 8px; background: rgba(245, 185, 66, 0.14); color: var(--text); font-size: 14px; }
 
-/* !kindred setup: the commands and settings, in the list's place while open, scrolling like it if it must */
+/* !sonar setup: the commands and settings, in the list's place while open, scrolling like it if it must */
 .panel > .setup-card {
   flex: 1 1 auto;
   min-height: 0;

@@ -158,6 +158,7 @@ export class Game {
   // what a reload needs; the store takes it when it writes (main.js writes at most once a second)
   snapshot() {
     return {
+      v: 1, // the snapshot's shape; restore() sets a newer one aside
       round: this.round, used: this.used, secret: this.secretWord,
       guesses: [...this.guesses.values()].sort((a, b) => a.n - b.n).map((g) => [g.word, g.user, g.name, g.hint ? 1 : 0]),
       found: this.found,
@@ -171,7 +172,7 @@ export class Game {
   // the round saved before a reload (OBS reloads its sources): true when there was one to pick up
   restore() {
     const s = this.store?.load();
-    if (!s) return false;
+    if (!s || (s.v ?? 1) > 1) return false; // none, or saved by a newer version (after a rollback): a new round
     this.used = (s.used || []).filter((k) => k < this.data.pool.words.length);
     const k = this.data.pool.words.indexOf(this.data.index.get(s.secret));
     if (k < 0) return false;

@@ -8,7 +8,7 @@
 // those: &theme=focus  &zoom=1.5  &cooldown=2  &next=30 (the delay before the next word)  &mods=1
 // In OBS: a Browser Source of 1920 x 1080 (the canvas), so the page renders at the stream's own resolution; the
 // panel's size comes from the zoom, which lays it out again rather than stretching it, so it stays sharp.
-import { loadData } from "./data.js";
+import { loadData, fetchFrom } from "./data.js";
 import { Game } from "./game.js";
 import { connectChat, channelLogin } from "./chat.js";
 import { createView, setupView, THEMES, PREVIEWS } from "./view.js";
@@ -23,6 +23,13 @@ const stored = (k) => { try { return localStorage.getItem(k); } catch { return n
 const remember = (k, v) => { try { localStorage.setItem(k, v); } catch { /* not remembered */ } };
 const storedJSON = (k) => { try { return JSON.parse(stored(k)); } catch { return null; } };
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+// published, the loader says which version runs (loader.js): a version to try (/next/) keeps its own settings and
+// round, so it never touches what the streamers' version saved
+const PUBLISHED = globalThis.chatsonar ?? {};
+const STORE = PUBLISHED.channel === "next" ? "chatsonar-next:" : "chatsonar:";
+// what's saved carries a version (v, 1 when missing): code reads the older ones, and sets aside a newer one (after a
+// rollback) rather than misread it
+const SAVED_V = 1;
 // the game was Kindred² until 2026-12-02: what it saved (settings, the round, the preview) carries over once
 try {
   for (const k of Object.keys(localStorage).filter((k) => k.startsWith("kindred:"))) {
@@ -41,8 +48,10 @@ if (num("zoom", 0) > 0) fromAddress.zoom = num("zoom", 1);
 if (q.has("cooldown")) fromAddress.cooldown = num("cooldown", DEFAULTS.cooldown);
 if (q.has("next")) fromAddress.delay = num("next", DEFAULTS.delay);
 if (q.has("mods")) fromAddress.mods = q.get("mods") === "1";
-const SETTINGS_KEY = `chatsonar:settings:${channel || "test"}`;
+const SETTINGS_KEY = `${STORE}settings:${channel || "test"}`;
 let changed = storedJSON(SETTINGS_KEY) || {};
+if ((changed.v ?? 1) > SAVED_V) changed = {};
+delete changed.v;
 const settings = {};
 const tidy = (key, v) => {
   if (key === "theme") return THEMES.includes(v) ? v : null;
@@ -67,7 +76,7 @@ const change = (key, value, note = true) => {
   const v = tidy(key, value);
   if (v === null) return;
   changed[key] = v;
-  remember(SETTINGS_KEY, JSON.stringify(changed));
+  remember(SETTINGS_KEY, JSON.stringify({ ...changed, v: SAVED_V }));
   resolve();
   apply();
   if (key === "zoom") view?.zoomed(settings.zoom);
@@ -84,7 +93,7 @@ apply();
 // the page's background: the game's page is always transparent, whichever streaming app shows it (it used to check
 // for OBS's window.obsstudio, which XSplit, Meld or vMix don't have: the ground covered their scene). The test page and
 // the welcome page, opened in a browser, get a ground to see them on (the test page's buttons pick it).
-const PREVIEW_KEY = "chatsonar:preview";
+const PREVIEW_KEY = `${STORE}preview`;
 let preview = PREVIEWS.includes(stored(PREVIEW_KEY)) ? stored(PREVIEW_KEY) : "dark";
 if (/^[0-9a-f]{6}$/i.test(q.get("bg") || "")) html.style.setProperty("--page", `#${q.get("bg")}`);
 else if (test || !channel) html.dataset.preview = preview;
@@ -104,13 +113,14 @@ addEventListener("keydown", (e) => {
 
 const root = document.getElementById("app");
 if (!channel && !test) setupView(root, { asked });
-else run().catch((e) => { root.textContent = `ChatSonar² couldn't start: ${e.message}`; });
+else run().catch((e) => { if (!PUBLISHED.retry?.()) root.textContent = `ChatSonar² couldn't start: ${e.message}`; });
 
 async function run() {
   view = createView(root, { top: num("top", Infinity) });
   view.loading();
-  const data = await loadData();
-  const key = `chatsonar:${channel || "test"}`;
+  const data = await loadData(PUBLISHED.data ? fetchFrom(PUBLISHED.data) : undefined);
+  PUBLISHED.started?.();
+  const key = `${STORE}${channel || "test"}`;
   // the round, saved for a reload at most once a second (a busy chat sends hundreds of guesses a second), and when
   // the page goes away
   let pending = null, saveTimer = 0;

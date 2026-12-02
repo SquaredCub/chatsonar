@@ -23,7 +23,8 @@ export async function loadData(read = fetchFrom(new URL("../data/", import.meta.
   };
 }
 
-function fetchFrom(base) {
+// a reader that fetches the files from a folder (published, the loader names the version's own: loader.js)
+export function fetchFrom(base) {
   return async (file, as) => {
     const r = await fetch(new URL(file, base));
     if (!r.ok) throw new Error(`${file}: ${r.status}`);

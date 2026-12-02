@@ -45,7 +45,8 @@ transparent). Add `?test=1` instead of a channel to play without chat, typing in
 
 ## Good to know
 
-- **After an update**, if the game looks old: the source's Properties, **Refresh cache of current page**.
+- **Updates** reach your game the next time its source loads (when OBS starts). To get one right away: the source's
+  Properties, **Refresh cache of current page**.
 - **English only**, letters a to z: "café" or "naïve" are ignored.
 - **Shared chat:** viewers of the other channels in a shared chat session can guess too; only your own chat's
   commands count.

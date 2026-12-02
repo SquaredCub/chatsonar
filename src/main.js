@@ -17,7 +17,6 @@ const q = new URLSearchParams(location.search);
 const asked = (q.get("channel") || "").trim();
 const channel = channelLogin(asked) || ""; // a name that can't be a Twitch login: the instructions page says so
 const test = q.has("test");
-const inObs = !!window.obsstudio; // OBS's browser source adds it
 const num = (k, d) => (q.has(k) && Number.isFinite(Number(q.get(k))) ? Number(q.get(k)) : d);
 const html = document.documentElement;
 const stored = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -82,11 +81,13 @@ const NOTES = {
 };
 apply();
 
-// the page's background: transparent in OBS; in a browser, a preview ground (the test page's buttons pick it)
+// the page's background: the game's page is always transparent, whichever streaming app shows it (it used to check
+// for OBS's window.obsstudio, which XSplit, Meld or vMix don't have: the ground covered their scene). The test page and
+// the welcome page, opened in a browser, get a ground to see them on (the test page's buttons pick it).
 const PREVIEW_KEY = "chatsonar:preview";
 let preview = PREVIEWS.includes(stored(PREVIEW_KEY)) ? stored(PREVIEW_KEY) : "dark";
 if (/^[0-9a-f]{6}$/i.test(q.get("bg") || "")) html.style.setProperty("--page", `#${q.get("bg")}`);
-else if (!inObs) html.dataset.preview = preview;
+else if (test || !channel) html.dataset.preview = preview;
 
 // the panel's size: Ctrl+scroll, Ctrl +/-, Ctrl+0 (in OBS, in the source's Interact window)
 addEventListener("wheel", (e) => {
@@ -204,7 +205,7 @@ async function run() {
       const name = m ? m[2] : "you", text = m ? m[3] : line;
       onMessage({ id: "", user: name.toLowerCase(), name, text, badges: new Set(), mod: !!m?.[1], shared: false, emotes: false, action: false, streamer: !m });
     };
-    const onPreview = inObs || q.get("bg") ? null : (name) => { preview = name; html.dataset.preview = name; remember(PREVIEW_KEY, name); };
+    const onPreview = q.get("bg") ? null :(name) => { preview = name; html.dataset.preview = name; remember(PREVIEW_KEY, name); };
     testTools = view.testInput(testLine, { theme: settings.theme, onTheme: (name) => change("theme", name, false), preview, onPreview });
   }
   apply();

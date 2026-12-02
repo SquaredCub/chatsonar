@@ -4,7 +4,7 @@
 import { channelLogin } from "./chat.js";
 
 export const THEMES = ["focus", "blocks", "classic", "glass"];
-export const PREVIEWS = ["dark", "light", "checker"]; // the test page's background, outside OBS
+export const PREVIEWS = ["dark", "light", "checker"]; // the test page's background (the game's page is transparent)
 const SETUP_OPEN_MS = 60000;
 const MAX_ROWS = 150;
 const NOTE_MS = 3000; // how long a word that didn't land is told under the latest guess (game.note)
@@ -175,7 +175,7 @@ export function createView(root, { top }) {
       zoomTimer = setTimeout(() => (zoomBadge.hidden = true), 1400);
     },
 
-    // ?test=1: a box that types as chat would, the themes to try, and (outside OBS) the background to preview them on.
+    // ?test=1: a box that types as chat would, the themes to try, and the background to preview them on.
     // Returns { setTheme(name) } to keep its buttons in step when chat changes the theme.
     testInput(send, { theme, onTheme, preview, onPreview }) {
       document.body.classList.add("testing");
@@ -189,7 +189,7 @@ export function createView(root, { top }) {
       const tip = el("p", "theme-tip");
       const setTheme = (name) => {
         for (const b of themes.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.theme === name));
-        tip.textContent = `In OBS: !sonar theme ${name} in your chat, or &theme=${name} in the address.`;
+        tip.textContent = `On stream: !sonar theme ${name} in your chat, or &theme=${name} in the address.`;
       };
       for (const name of THEMES) {
         const b = el("button", null, name[0].toUpperCase() + name.slice(1));
@@ -244,7 +244,7 @@ function addressLine() {
 }
 
 // no channel in the address, or one that can't be a Twitch login (asked): a welcome, the steps to add the game to a
-// stream, and a link to try it. The link for OBS is built from the channel typed here, so nobody edits it by hand.
+// stream, and a link to try it. The game's link is built from the channel typed here, so nobody edits it by hand.
 // Written for streamers, not developers: the address's other options are in the README.
 export function setupView(root, { asked = "" } = {}) {
   const here = `${location.origin}${location.pathname}`;
@@ -260,10 +260,10 @@ export function setupView(root, { asked = "" } = {}) {
   const field = el("label", "channel-field"), input = el("input");
   Object.assign(input, { value: asked, placeholder: "yourchannel", spellcheck: false, autocomplete: "off" });
   field.append(el("span", "say", "Type your Twitch channel name"), input);
-  const hint = el("p", "warn small"), obs = addressLine();
+  const hint = el("p", "warn small"), link = addressLine();
   const show = () => {
     const login = channelLogin(input.value);
-    obs.set(`${here}?channel=${login || "yourchannel"}`, !!login);
+    link.set(`${here}?channel=${login || "yourchannel"}`, !!login);
     hint.textContent = input.value.trim() && !login ? "That can't be a Twitch channel: names only use letters, numbers and _." : "";
   };
   input.addEventListener("input", show);
@@ -272,8 +272,9 @@ export function setupView(root, { asked = "" } = {}) {
   const steps = el("ol", "steps");
   steps.append(
     step(field, hint),
-    step(el("span", "say", "Copy your game's link"), obs.line),
-    step("In OBS, add a ", el("b", null, "Browser"), " source. Paste the link in its URL box, and set its width to 1920 and its height to 1080."),
+    step(el("span", "say", "Copy your game's link"), link.line),
+    step("In OBS, or whichever app you stream with, add a ", el("b", null, "Browser"), " source. Paste the link in its URL box, and set its width to 1920 and its height to 1080. ",
+      el("span", "muted", "Want it in more than one scene? Add this same source to each of them (in OBS: Add Existing, or copy and paste it). A second Browser source would start a second game, with a different word.")),
     step("Type ", el("span", "cmd", "!sonar setup"), " in your chat to see every command: a new word, a hint, the look, the size. ",
       el("span", "muted", "Only you can change the settings, and they're remembered.")),
   );

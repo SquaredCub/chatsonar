@@ -8,12 +8,15 @@ narrows in together.
 
 ## How it works
 
-Add one page to OBS as a Browser Source of 1920 × 1080, with your channel name in its address
-(`?channel=yourchannel`; the page opened with nothing after its address builds it for you). Then type `!sonar setup` in your chat: the panel lists every command and setting (the
-cooldown, letting your moderators run the game, the delay before the next word, the look, the size). Only you can
-change the settings, and they're remembered. The panel's size also follows Ctrl+scroll in the source's Interact
-window (it stays sharp; Ctrl+0 resets). The page
-reads your chat itself, inside your own OBS: nothing to install, no server, no account. Chat guesses with any
+Add one page to your streaming app as a browser source of 1920 × 1080 (a Browser Source in OBS or Streamlabs, a
+Browser layer in Meld, a Web Browser input in vMix), with your channel name in its address (`?channel=yourchannel`;
+the page opened with nothing after its address builds it for you). To show it in several scenes, add that same source
+to each (in OBS: Add Existing, or copy and paste it): a second browser source would run a second game, with another
+secret word. Then type `!sonar setup` in your chat: the panel lists every command and setting (the cooldown, letting
+your moderators run the game, the delay before the next word, the look, the size). Only you can change the settings,
+and they're remembered. In OBS, the panel's size also follows Ctrl+scroll in the source's Interact window (it stays
+sharp; Ctrl+0 resets). The page reads your chat itself, inside your own streaming app: nothing to install, no server,
+no account. Chat guesses with any
 one-word message; Twitch emotes and longer messages are left alone. `!sonar start` (a new word), `!sonar hint`
 and `!sonar reveal` run the rounds: you, and your moderators if you allow them (`!sonar mods on`). `?test=1`
 plays without chat, typing into a box (`word` as you, `name: word` as a viewer, `mod name: word` as a moderator),

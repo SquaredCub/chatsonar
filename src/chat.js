@@ -1,7 +1,8 @@
 // Twitch chat, read by the page itself. Every way of reading it goes through one interface:
 //   connectChat({ channel, onMessage, onStatus }) -> { close() }
-//   onMessage({ id, user, name, text, badges: Set<string>, mod: boolean, shared: boolean, emotes: boolean, action: boolean })
-//   (shared: the message comes from another channel's chat in a shared chat session)
+//   onMessage({ id, user, name, text, badges: Set<string>, mod: boolean, shared: boolean, emotes: boolean, reward: boolean, action: boolean })
+//   (shared: the message comes from another channel's chat in a shared chat session; reward: the text typed when
+//   redeeming a custom channel point reward)
 //   onStatus("connecting" | "joined" | "missing" | "disconnected")   (missing: no answer from that channel)
 // Today: anonymous, Twitch's IRC over a secure WebSocket, read-only, no login. Twitch no longer documents anonymous
 // access and recommends EventSub; "Connect with Twitch" (EventSub over WebSocket) is the planned second way.
@@ -61,6 +62,7 @@ function connectAnonymous({ channel, onMessage, onStatus = () => {} }) {
         mod: m.tags.mod === "1" || badges.has("moderator"),
         shared: !!m.tags["source-room-id"] && m.tags["source-room-id"] !== m.tags["room-id"],
         emotes: !!m.tags.emotes,
+        reward: !!m.tags["custom-reward-id"],
         action,
       });
     }

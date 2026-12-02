@@ -17,7 +17,8 @@ your moderators run the game, the delay before the next word, the look, the size
 and they're remembered. In OBS, the panel's size also follows Ctrl+scroll in the source's Interact window (it stays
 sharp; Ctrl+0 resets). The page reads your chat itself, inside your own streaming app: nothing to install, no server,
 no account. Chat guesses with any
-one-word message; Twitch emotes and longer messages are left alone. `!sonar start` (a new word), `!sonar hint`
+one-word message; Twitch emotes, longer messages, channel point rewards' text and chat bots (Nightbot,
+StreamElements, Streamlabs, Moobot, Fossabot, WizeBot, Sery_Bot, SoundAlerts) are left alone. `!sonar start` (a new word), `!sonar hint`
 and `!sonar reveal` run the rounds: you, and your moderators if you allow them (`!sonar mods on`). `?test=1`
 plays without chat, typing into a box (`word` as you, `name: word` as a viewer, `mod name: word` as a moderator),
 with buttons to try the looks (focus, blocks, classic, glass).

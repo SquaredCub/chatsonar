@@ -158,6 +158,9 @@ async function run() {
   // streamer only, the account whose login is the channel's. Never from another channel's chat in a shared session
   // (its badges would be that channel's).
   const GAME = { start: "start", new: "start", next: "start", skip: "start", hint: "hint", reveal: "reveal" };
+  // chat bots: a one-word reply of theirs (a !hype command answering "HYPE") isn't a guess. Their !sonar commands
+  // still run with the usual rights: a bot that's a moderator, with !sonar mods on, can give a hint on a timer
+  const BOTS = new Set(["nightbot", "streamelements", "streamlabs", "moobot", "fossabot", "wizebot", "sery_bot", "soundalerts"]);
   const command = (m, word, arg) => {
     if (m.shared) return;
     const streamer = !!m.streamer || (!!channel && m.user === channel);
@@ -191,6 +194,7 @@ async function run() {
     const cmd = text.match(/^!sonar(?=\s|$)(?:\s+(\w+))?(?:\s+(\S+))?/i); // not !sonarx, !sonar-setup
     if (cmd) { command(m, (cmd[1] || "").toLowerCase(), (cmd[2] || "").toLowerCase()); return; }
     if (m.emotes) return; // a Twitch emote is a word too (Kappa): not a guess
+    if (m.reward || BOTS.has(m.user)) return; // a channel point reward's text, a chat bot's reply: not a guess either
     const one = text.match(/^["'(]*([A-Za-z]{2,24})[.!?"')]*$/);
     if (!one) return;
     const r = game.guess(m.user, m.name, one[1]);

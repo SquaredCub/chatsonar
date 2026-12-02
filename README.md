@@ -35,6 +35,9 @@ To try it on your own machine, serve this folder with any static web server and 
 - Only words most people know are ranked; people's and places' names and little grammar words are left out. A word
   outside the ranking can still be guessed: it gets the place it would take.
 - Rarer words are nudged down, so everyday words come first.
+- Every word was reviewed for streams: slurs, explicit words and strong profanity are never shown; names of specific
+  people, events and groups aren't game words; grim words (death, disease, violence) can be guessed but the game
+  never offers them as a hint or picks them as the secret word.
 - A secret word's own family (hero, heroic, heroism) counts as one word.
 - The secret word leans gently toward its common dictionary meanings.
 

@@ -20,9 +20,9 @@
 html, body { height: 100%; margin: 0; background: var(--page); }
 [hidden] { display: none !important; } /* hidden wins over any display: grid or flex below */
 body { box-sizing: border-box; padding: 16px; }
-/* the page's height the panel leaves free: the body's padding, the credits line, the test tools */
-body { --reserve: 72px; }
-body.testing { --reserve: 236px; }
+/* the page's height the panel leaves free: the body's padding, the test tools */
+body { --reserve: 32px; }
+body.testing { --reserve: 204px; }
 /* the panel's size (main.js: &zoom or Ctrl+scroll): laid out again at that size, so it stays sharp */
 #app {
   zoom: var(--zoom, 1);
@@ -140,24 +140,9 @@ h1 sup { margin-left: 1px; color: var(--accent); font-size: 0.6em; }
 .foot { padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.5; }
 .foot p { margin: 0; }
 .status { color: var(--near); font-size: 12px; }
-/* the credits: outside the panel, centred at the very bottom of the page, readable over any scene */
-.credit {
-  position: fixed;
-  left: 50%;
-  bottom: 10px;
-  max-width: calc(100vw - 32px);
-  box-sizing: border-box;
-  margin: 0;
-  padding: 4px 10px;
-  overflow: hidden;
-  border-radius: 6px;
-  background: rgba(17, 19, 26, 0.75);
-  color: #eef1f5; /* 7:1 over a white scene */
-  font: 12px "Segoe UI", system-ui, sans-serif;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transform: translateX(-50%);
-}
+/* the credits: the footer's last line, smaller and dimmer than the instructions so they don't compete with them, still
+   readable on a compressed stream */
+.foot .credit { margin-top: 8px; font-size: 11px; line-height: 1.4; opacity: 0.75; }
 .status:empty { display: none; }
 
 /* a setting changed: said for a moment under the header */
@@ -223,7 +208,7 @@ h1 sup { margin-left: 1px; color: var(--accent); font-size: 0.6em; }
 [data-theme="focus"] .list .bar { bottom: 1px; height: 2px; }
 
 /* ---- ?test=1: the box that types as chat would, and the themes (not themed themselves) */
-.test { position: fixed; left: 50%; bottom: 48px; transform: translateX(-50%); width: 380px; max-width: calc(100vw - 32px); font-family: "Segoe UI", system-ui, sans-serif; }
+.test { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: 380px; max-width: calc(100vw - 32px); font-family: "Segoe UI", system-ui, sans-serif; }
 .test input {
   box-sizing: border-box;
   width: 100%;

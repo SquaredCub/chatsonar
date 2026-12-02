@@ -1,47 +1,82 @@
 # ChatSonar²
 
-A word-guessing game for Twitch streams. There is a secret word; chat guesses, and each guess gets a rank by how
+A word-guessing game for Twitch streams. There is a secret word; chat guesses, and each guess gets a number for how
 close it is in meaning to the secret word (1 is the secret word itself). The closest guesses show on stream, so chat
 narrows in together.
 
-**Status: an early version, in testing.**
+![ChatSonar² in the middle of a round](preview.png)
 
-## How it works
+## Add it to your stream
 
-Add one page to your streaming app as a browser source of 1920 × 1080 (a Browser Source in OBS or Streamlabs, a
-Browser layer in Meld, a Web Browser input in vMix), with your channel name in its address (`?channel=yourchannel`;
-the page opened with nothing after its address builds it for you). To show it in several scenes, add that same source
-to each (in OBS: Add Existing, or copy and paste it): a second browser source would run a second game, with another
-secret word. Then type `!sonar setup` in your chat: the panel lists every command and setting (the cooldown, letting
-your moderators run the game, the delay before the next word, the look, the size). Only you can change the settings,
-and they're remembered. In OBS, the panel's size also follows Ctrl+scroll in the source's Interact window (it stays
-sharp; Ctrl+0 resets). The page reads your chat itself, inside your own streaming app: nothing to install, no server,
-no account. Chat guesses with any
-one-word message; Twitch emotes, longer messages, channel point rewards' text and chat bots (Nightbot,
-StreamElements, Streamlabs, Moobot, Fossabot, WizeBot, Sery_Bot, SoundAlerts) are left alone. `!sonar start` (a new word), `!sonar hint`
-and `!sonar reveal` run the rounds: you, and your moderators if you allow them (`!sonar mods on`). `?test=1`
-plays without chat, typing into a box (`word` as you, `name: word` as a viewer, `mod name: word` as a moderator),
-with buttons to try the looks (focus, blocks, classic, glass).
-The page with no address options explains the rest. Starting values can also go in the address:
-`&theme=focus|blocks|classic|glass`, `&zoom=1.5`, `&cooldown=2`, `&next=30` (seconds before the next word),
-`&mods=1`, `&top=20` (only the closest 20 show), `&bg=101318` (a background instead of transparent).
+1. Open **https://squaredcub.github.io/chatsonar/**, type your Twitch channel name and copy your game's link.
+2. In OBS, add a **Browser** source. Paste the link in its URL box and set its width to 1920 and its height to 1080
+   (Streamlabs: Browser Source; Meld: Browser layer; vMix: Web Browser input).
+3. To show the game in several scenes, add that same source to each: in OBS, **Add Existing**, or copy and paste it.
+   A second browser source would run a second game, with another secret word.
+4. Type `!sonar setup` in your chat: the panel lists every command and setting.
 
-To try it on your own machine, serve this folder with any static web server and open `index.html` through it
-(the page loads its word data with `fetch`, which browsers refuse from a plain file).
+Nothing to install, no server, no account: the page reads your chat itself, inside your streaming app.
+
+## Playing
+
+Chat guesses with any one-word message. Longer messages, Twitch emotes, channel point rewards' text and the common
+chat bots (Nightbot, StreamElements, Streamlabs, Moobot, Fossabot, WizeBot, Sery_Bot, SoundAlerts) are left alone.
+Each viewer can guess once a second (you can change it); words typed faster wait their turn.
+
+| Command | What it does | Who |
+|---|---|---|
+| `!sonar start` | a new word, also mid-round | you, and your moderators with `!sonar mods on` |
+| `!sonar hint` | a free word, halfway between the best guess and the secret | same |
+| `!sonar reveal` | shows the word and ends the round | same |
+| `!sonar setup` | shows or hides every command and setting on the panel | you |
+| `!sonar mods on` / `off` | lets your moderators run the game | you |
+| `!sonar cooldown <seconds>` | the time between one viewer's guesses (1 by default) | you |
+| `!sonar delay <seconds>` | the time before the next word after a find (30 by default; 0 waits for `!sonar start`) | you |
+| `!sonar theme <name>` | the look: `focus` (the default), `blocks`, `classic`, `glass` | you |
+| `!sonar size <percent>` | the panel's size | you |
+| `!sonar reset` | all settings back to their defaults | you |
+
+Settings are remembered by your streaming app. In OBS, the panel's size also follows Ctrl+scroll in the source's
+Interact window (it stays sharp; Ctrl+0 resets).
+
+Starting values can also go in the link: `&theme=glass`, `&zoom=1.5`, `&cooldown=2`, `&next=30` (seconds before the
+next word), `&mods=1`, `&top=20` (only the closest 20 guesses show), `&bg=101318` (a background colour instead of
+transparent). Add `?test=1` instead of a channel to play without chat, typing into a box.
+
+## Good to know
+
+- **After an update**, if the game looks old: the source's Properties, **Refresh cache of current page**.
+- **English only**, letters a to z: "café" or "naïve" are ignored.
+- **Shared chat:** viewers of the other channels in a shared chat session can guess too; only your own chat's
+  commands count.
+- **Words fit for a stream:** every word was reviewed. Slurs, explicit words and strong profanity are never shown;
+  names of specific people, events and groups aren't game words; grim words (death, disease, violence) can be guessed,
+  but the game never offers them as a hint or picks them as the secret word.
+- **Privacy:** the page only connects to Twitch's chat, to read it; it never posts and needs no login. Your settings
+  and the round in progress (with the guessers' names) are kept in your streaming app, so a reload picks the round
+  up again; nothing is sent anywhere else.
+- **The credits line** at the bottom of the panel is required by the word data's licence: please keep it visible.
 
 ## How the ranking works
 
 - Closeness in meaning comes from ConceptNet Numberbatch word vectors.
-- Only words most people know are ranked; people's and places' names and little grammar words are left out. A word
-  outside the ranking can still be guessed: it gets the place it would take.
+- Only words most people know are ranked; place names and little grammar words are left out. A word outside the
+  ranking can still be guessed: it gets the place it would take.
 - Rarer words are nudged down, so everyday words come first.
-- Every word was reviewed for streams: slurs, explicit words and strong profanity are never shown; names of specific
-  people, events and groups aren't game words; grim words (death, disease, violence) can be guessed but the game
-  never offers them as a hint or picks them as the secret word.
 - A secret word's own family (hero, heroic, heroism) counts as one word.
 - The secret word leans gently toward its common dictionary meanings.
 
-Credits and licences: [CREDITS.md](CREDITS.md). The code is under the MIT License ([LICENSE](LICENSE)); the word
-data in `data/` under CC BY-SA 4.0.
+## Problems and ideas
+
+Open an issue: https://github.com/SquaredCub/chatsonar/issues
+
+To try the page on your own machine: `node serve.mjs` in this folder (Node 18 or newer, no dependencies), then
+http://127.0.0.1:8140/?test=1. Any static web server works too; a plain file doesn't (the page loads its word data
+with `fetch`). `node test/check.mjs` plays a scripted round on the word data and checks every step.
+
+## Credits and licences
+
+[CREDITS.md](CREDITS.md). The code is under the MIT License ([LICENSE](LICENSE)); the word data in `data/` is under
+CC BY-SA 4.0, not MIT ([data/README.md](data/README.md)).
 
 A game by SquaredCub.

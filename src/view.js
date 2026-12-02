@@ -74,12 +74,12 @@ export function createView(root, { top }) {
   flash.hidden = card.hidden = true;
   const last = el("div", "last"), list = el("ol", "list"), banner = el("div", "banner"), state = el("div", "status");
   const foot = el("footer", "foot");
-  foot.append(el("p", "how", "Type one word in chat to guess."), el("p", "how", "Lower numbers are closer. The secret word is number 1."));
+  // the credits close the footer, small and dim under the instructions: in the panel, they stay with it however a
+  // streamer moves, scales or crops the source (the data's licences want them shown where the game is)
+  foot.append(el("p", "how", "Type one word in chat to guess."), el("p", "how", "Lower numbers are closer. The secret word is number 1."),
+    el("p", "credit", "ChatSonar² by SquaredCub. Word data: ConceptNet Numberbatch and others, CC BY-SA 4.0."));
   panel.append(header, flash, card, banner, last, list, foot, state);
   root.append(panel);
-  // the credits: outside the panel, at the very bottom of the page
-  document.querySelector("body > .credit")?.remove();
-  document.body.append(el("p", "credit", "ChatSonar² by SquaredCub. Word data: ConceptNet Numberbatch and others, CC BY-SA 4.0."));
   const zoomBadge = el("div", "zoom-badge");
   zoomBadge.hidden = true;
   document.body.append(zoomBadge);

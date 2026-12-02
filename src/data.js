@@ -1,13 +1,10 @@
 // Loads the word data (data/, built by ChatSonar²'s data build; CC BY-SA 4.0, see CREDITS.md).
-export async function loadData(base = new URL("../data/", import.meta.url)) {
-  const get = async (file, as) => {
-    const r = await fetch(new URL(file, base));
-    if (!r.ok) throw new Error(`${file}: ${r.status}`);
-    return as === "json" ? r.json() : r.arrayBuffer();
-  };
+// read(file, as): a data file's content, parsed when as is "json", else an ArrayBuffer. The page fetches them next to
+// its scripts; a check that plays a round in Node reads them from disk.
+export async function loadData(read = fetchFrom(new URL("../data/", import.meta.url))) {
   const [w, vec, scale, pool, poolVec, exceptions, blocked] = await Promise.all([
-    get("words.json", "json"), get("vectors.bin"), get("scales.bin"),
-    get("secrets.json", "json"), get("secrets.bin"), get("lemma.json", "json"), get("blocked.json", "json"),
+    read("words.json", "json"), read("vectors.bin"), read("scales.bin"),
+    read("secrets.json", "json"), read("secrets.bin"), read("lemma.json", "json"), read("blocked.json", "json"),
   ]);
   const listed = new Uint8Array(w.words.length).fill(1);
   for (const i of w.unlisted) listed[i] = 0;
@@ -23,5 +20,13 @@ export async function loadData(base = new URL("../data/", import.meta.url)) {
     poolVec: new Int8Array(poolVec),
     exceptions,
     blocked: new Set(blocked),
+  };
+}
+
+function fetchFrom(base) {
+  return async (file, as) => {
+    const r = await fetch(new URL(file, base));
+    if (!r.ok) throw new Error(`${file}: ${r.status}`);
+    return as === "json" ? r.json() : r.arrayBuffer();
   };
 }

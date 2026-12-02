@@ -21,6 +21,7 @@ const num = (k, d) => (q.has(k) && Number.isFinite(Number(q.get(k))) ? Number(q.
 const html = document.documentElement;
 const stored = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const remember = (k, v) => { try { localStorage.setItem(k, v); } catch { /* not remembered */ } };
+const storedJSON = (k) => { try { return JSON.parse(stored(k)); } catch { return null; } };
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 // the game was Kindred² until 2026-12-02: what it saved (settings, the round, the preview) carries over once
 try {
@@ -41,8 +42,7 @@ if (q.has("cooldown")) fromAddress.cooldown = num("cooldown", DEFAULTS.cooldown)
 if (q.has("next")) fromAddress.delay = num("next", DEFAULTS.delay);
 if (q.has("mods")) fromAddress.mods = q.get("mods") === "1";
 const SETTINGS_KEY = `chatsonar:settings:${channel || "test"}`;
-let changed = {};
-try { changed = JSON.parse(stored(SETTINGS_KEY)) || {}; } catch { /* none */ }
+let changed = storedJSON(SETTINGS_KEY) || {};
 const settings = {};
 const tidy = (key, v) => {
   if (key === "theme") return THEMES.includes(v) ? v : null;
@@ -117,11 +117,11 @@ async function run() {
   const write = () => {
     saveTimer = 0;
     if (!pending) return;
-    try { localStorage.setItem(key, JSON.stringify(pending())); } catch { /* storage off: the round just won't survive a reload */ }
+    remember(key, JSON.stringify(pending())); // storage off: the round just won't survive a reload
     pending = null;
   };
   const store = {
-    load() { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } },
+    load: () => storedJSON(key),
     save(take) { pending = take; saveTimer ||= setTimeout(write, 1000); },
   };
   addEventListener("pagehide", write);

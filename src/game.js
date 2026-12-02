@@ -123,7 +123,7 @@ export class Game {
   // a word from the ranking as a free guess: halfway between the best guess so far and the secret word
   hint() {
     if (!this.active) return null;
-    const best = Math.min(Infinity, ...[...this.guesses.values()].map((g) => g.place));
+    const best = this.sorted[0]?.place ?? Infinity; // hints included: they land on the board too
     const target = best === Infinity ? 300 : Math.max(2, Math.floor(best / 2));
     const taken = (p) => { const i = this.ranking.wordAt(p); return i === undefined || this.guesses.has(i) || this.data.blocked.has(i); };
     let p = target;

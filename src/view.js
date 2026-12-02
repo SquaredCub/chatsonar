@@ -21,7 +21,7 @@ function el(tag, cls, text) {
 
 function row(entry, size, latest) {
   const li = el("li", `row band-${bandOf(entry.place)}${latest ? " latest" : ""}${entry.hint ? " hint" : ""}`);
-  li.append(el("span", "place", String(entry.place)), el("span", "word", entry.word), el("span", "who", entry.hint ? "hint" : entry.name));
+  li.append(el("span", "place", String(entry.place)), el("span", "word", entry.word), el("span", "who", entry.hint ? "hint ✦" : entry.name)); // ✦: no Twitch name has one
   // closeness on a log scale: 1 for the secret word, 0 for the last place
   const closeness = entry.place === 1 ? 1 : Math.max(0, 1 - Math.log(entry.place) / Math.log(size));
   li.style.setProperty("--fill", closeness.toFixed(3));

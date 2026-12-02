@@ -274,6 +274,7 @@ export function setupView(root, { asked = "" } = {}) {
     step(field, hint),
     step(el("span", "say", "Copy your game's link"), link.line),
     step("In OBS, or whichever app you stream with, add a ", el("b", null, "Browser"), " source. Paste the link in its URL box, and set its width to 1920 and its height to 1080. ",
+      el("span", "muted", "Tested with OBS 33.0.3. "),
       el("span", "muted", "Want it in more than one scene? Add this same source to each of them (in OBS: Add Existing, or copy and paste it). A second Browser source would start a second game, with a different word.")),
     step("Type ", el("span", "cmd", "!sonar setup"), " in your chat to see every command: a new word, a hint, the look, the size. ",
       el("span", "muted", "Only you can change the settings, and they're remembered.")),

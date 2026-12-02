@@ -10,7 +10,7 @@ narrows in together.
 
 1. Open **https://squaredcub.github.io/chatsonar/**, type your Twitch channel name and copy your game's link.
 2. In OBS, add a **Browser** source. Paste the link in its URL box and set its width to 1920 and its height to 1080
-   (Streamlabs: Browser Source; Meld: Browser layer; vMix: Web Browser input).
+   (Streamlabs: Browser Source; Meld: Browser layer; vMix: Web Browser input). Tested with OBS 33.0.3.
 3. To show the game in several scenes, add that same source to each: in OBS, **Add Existing**, or copy and paste it.
    A second browser source would run a second game, with another secret word.
 4. Type `!sonar setup` in your chat: the panel lists every command and setting.

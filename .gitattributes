@@ -1,0 +1,4 @@
+# Line endings: LF, whatever wrote the file. Batch files keep CRLF, which cmd.exe needs.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf

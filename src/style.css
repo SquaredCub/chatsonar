@@ -286,6 +286,7 @@ h1 sup { margin-left: 1px; color: var(--accent); font-size: 0.6em; }
 .setup .cmd { padding: 1px 6px; border-radius: 5px; background: rgba(255, 255, 255, 0.08); font: 600 13px "Cascadia Mono", Consolas, ui-monospace, monospace; white-space: nowrap; }
 .setup .warn { color: var(--near); }
 .setup .warn:empty { display: none; }
+.setup .news a { color: var(--accent); }
 /* the steps, numbered in circles */
 .steps { display: grid; gap: 18px; padding: 0; list-style: none; counter-reset: step; }
 .steps > li { position: relative; padding-left: 36px; color: var(--text); line-height: 1.5; counter-increment: step; }

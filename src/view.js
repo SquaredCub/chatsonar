@@ -11,6 +11,7 @@ const BOARD_BANNER = 5; // the leaderboard's rows between rounds; its card shows
 const BOARD_CARD = 10;
 const MAX_ROWS = 150;
 const NOTE_MS = 3000; // how long a word that didn't land is told under the latest guess (game.note)
+const CHANGELOG = "https://github.com/SquaredCub/chatsonar/blob/release/CHANGELOG.md"; // the version streamers run
 
 const BANDS = [[50, "kin"], [300, "close"], [1500, "near"], [Infinity, "far"]];
 const bandOf = (place) => (place === 1 ? "found" : BANDS.find(([max]) => place <= max)[1]);
@@ -330,6 +331,10 @@ export function setupView(root, { asked = "" } = {}) {
   tryIt.set(`${here}?test=1`);
   const first = el("div", "part");
   first.append(el("h2", null, "Try it first"), el("p", null, "Play a round on your own, without chat: open this link in your browser and type the guesses yourself."), tryIt.line);
-  box.append(add, first);
+  // what changed in each version: a link, so the changelog stays one file (CHANGELOG.md, what the address runs)
+  const news = el("p", "news"), log = el("a", null, "the changelog");
+  Object.assign(log, { href: CHANGELOG, target: "_blank", rel: "noopener" });
+  news.append("What's new in each version: ", log, ".");
+  box.append(add, first, news);
   root.replaceChildren(box);
 }

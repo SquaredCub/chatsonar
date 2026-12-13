@@ -3,7 +3,6 @@
 //   ?test=1           a box that types as chat would, without Twitch (see testLine below)
 //   &bg=101318        a background colour instead of transparent
 //   &top=20           only the closest 20 guesses show (all of them by default, scrolling)
-//   ?demo=1&theme=x   the welcome page's preview of a look: a staged round, no chat, no data, nothing saved
 // Settings: the streamer changes them from chat (!sonar setup lists the commands), remembered in this browser per
 // channel (OBS's source keeps its storage). The address gives their starting values; !sonar reset goes back to
 // those: &theme=focus  &zoom=1.5  &cooldown=2  &next=30 (the delay before the next word)  &mods=1
@@ -13,13 +12,12 @@ import { loadData, fetchFrom } from "./data.js";
 import { Game } from "./game.js";
 import { Scores } from "./scores.js";
 import { connectChat, channelLogin } from "./chat.js";
-import { createView, setupView, demoView, THEMES, PREVIEWS } from "./view.js";
+import { createView, setupView, THEMES, PREVIEWS } from "./view.js";
 
 const q = new URLSearchParams(location.search);
 const asked = (q.get("channel") || "").trim();
 const channel = channelLogin(asked) || ""; // a name that can't be a Twitch login: the instructions page says so
 const test = q.has("test");
-const demo = q.has("demo");
 const num = (k, d) => (q.has(k) && Number.isFinite(Number(q.get(k))) ? Number(q.get(k)) : d);
 const html = document.documentElement;
 const stored = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -52,7 +50,7 @@ if (q.has("cooldown")) fromAddress.cooldown = num("cooldown", DEFAULTS.cooldown)
 if (q.has("next")) fromAddress.delay = num("next", DEFAULTS.delay);
 if (q.has("mods")) fromAddress.mods = q.get("mods") === "1";
 const SETTINGS_KEY = `${STORE}settings:${channel || "test"}`;
-let changed = (!demo && storedJSON(SETTINGS_KEY)) || {}; // the demo shows the look in its address, whatever was saved
+let changed = storedJSON(SETTINGS_KEY) || {};
 if ((changed.v ?? 1) > SAVED_V) changed = {};
 delete changed.v;
 const settings = {};
@@ -99,24 +97,23 @@ apply();
 const PREVIEW_KEY = `${STORE}preview`;
 let preview = PREVIEWS.includes(stored(PREVIEW_KEY)) ? stored(PREVIEW_KEY) : "dark";
 if (/^[0-9a-f]{6}$/i.test(q.get("bg") || "")) html.style.setProperty("--page", `#${q.get("bg")}`);
-else if ((test || !channel) && !demo) html.dataset.preview = preview;
+else if (test || !channel) html.dataset.preview = preview;
 
 // the panel's size: Ctrl+scroll, Ctrl +/-, Ctrl+0 (in OBS, in the source's Interact window)
 addEventListener("wheel", (e) => {
-  if (!e.ctrlKey || demo) return;
+  if (!e.ctrlKey) return;
   e.preventDefault(); // the page's own zoom, not the browser's
   change("zoom", settings.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
 }, { passive: false });
 addEventListener("keydown", (e) => {
-  if (!e.ctrlKey || demo) return;
+  if (!e.ctrlKey) return;
   if (e.key === "+" || e.key === "=") { e.preventDefault(); change("zoom", settings.zoom * 1.1); }
   else if (e.key === "-") { e.preventDefault(); change("zoom", settings.zoom / 1.1); }
   else if (e.key === "0") { e.preventDefault(); change("zoom", 1); }
 });
 
 const root = document.getElementById("app");
-if (demo) demoView(root);
-else if (!channel && !test) setupView(root, { asked });
+if (!channel && !test) setupView(root, { asked });
 else run().catch((e) => { if (!PUBLISHED.retry?.()) root.textContent = `ChatSonar² couldn't start: ${e.message}`; });
 
 async function run() {

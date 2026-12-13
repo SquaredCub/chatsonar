@@ -8,8 +8,7 @@ narrows in together.
 
 ## Add it to your stream
 
-1. Open **https://squaredcub.github.io/chatsonar/**, type your Twitch channel name, pick a look (each one is shown
-   mid-round) and copy your game's link.
+1. Open **https://squaredcub.github.io/chatsonar/**, type your Twitch channel name and copy your game's link.
 2. In OBS, add a **Browser** source. Paste the link in its URL box and set its width to 1920 and its height to 1080
    (Streamlabs: Browser Source; Meld: Browser layer; vMix: Web Browser input). Tested with OBS 33.0.3.
 3. To show the game in several scenes, add that same source to each: in OBS, **Add Existing**, or copy and paste it.
@@ -37,7 +36,7 @@ line marked, and on its own card with `!sonar top`. A word revealed, a hint or a
 | `!sonar mods on` / `off` | lets your moderators run the game | you |
 | `!sonar cooldown <seconds>` | the time between one viewer's guesses (1 by default) | you |
 | `!sonar delay <seconds>` | the time before the next word after a find (30 by default; 0 waits for `!sonar start`) | you |
-| `!sonar theme <name>` | the look: `focus` (the default), `blocks`, `classic`, `glass`; the welcome page shows each | you |
+| `!sonar theme <name>` | the look: `focus` (the default), `blocks`, `classic`, `glass` | you |
 | `!sonar size <percent>` | the panel's size | you |
 | `!sonar reset` | all settings back to their defaults | you |
 | `!sonar top reset` | clears the leaderboard (type it twice within 15 seconds: it can't be undone) | you |

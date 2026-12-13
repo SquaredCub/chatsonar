@@ -1,9 +1,11 @@
 // Plays a scripted round of ChatSonar² in Node on the word data (data/) and checks what each guess becomes: families,
-// plural forms, unknown words, repeats, the cooldown, hints, the find, a reload, and the words kept off streams.
+// plural forms, unknown words, repeats, the cooldown, hints, the find, a reload, the words kept off streams, and the
+// leaderboard.
 // node test/check.mjs (from this folder; Node 18 or newer). It prints one line per check and exits 1 if one fails.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Game } from "../src/game.js";
+import { Scores } from "../src/scores.js";
 import { loadData } from "../src/data.js";
 
 // the page's own loader, reading from disk (Node's fetch can't read file: addresses)
@@ -77,5 +79,36 @@ expect("no secret word is blocked or kept out of the ranking", badSecrets, (b) =
 const hints = []; game.begin(k);
 for (let n = 0; n < 40 && game.active; n++) { const h = game.hint(); if (!h) break; hints.push(h); }
 expect("40 hints in a row: none blocked or out of the ranking", hints.filter((w) => data.blocked.has(at(w)) || !data.listed[at(w)]), (b) => b.length === 0);
+// the leaderboard: a find counts once, for its finder; a reveal, a hint, a reload count for nobody
+let board = null;
+const boardStore = { load: () => board, save: (s) => (board = JSON.parse(JSON.stringify(s))) };
+const scores = new Scores({ store: boardStore });
+const onFind = (e) => scores.add(e.user, e.name, clock);
+const counted = new Game(data, { cooldown: 0, store, now: () => clock, onFind });
+const ranked = () => scores.ranked().map((e) => `${e.name} ${e.finds}`);
+const play = (user, word) => { clock += 1000; return counted.guess(user, user[0].toUpperCase() + user.slice(1), word); };
+counted.begin(k);
+expect("a find counts for its finder", [play("ana", "villain"), play("bo", "hero"), counted.found.user, ranked()], ([, f, u, r]) => f === "found" && u === "bo" && r.join() === "Bo 1");
+counted.begin(k);
+play("ana", "heroes");
+expect("a tie goes to whoever got there first", ranked(), (r) => r.join() === "Bo 1,Ana 1");
+counted.begin(k);
+play("ana", "hero");
+expect("most finds first", ranked(), (r) => r.join() === "Ana 2,Bo 1");
+counted.begin(k);
+for (let n = 0; n < 40 && counted.hint(); n++);
+counted.reveal();
+expect("hints and a reveal count for nobody", ranked(), (r) => r.join() === "Ana 2,Bo 1");
+counted.begin(k);
+play("cy", "hero");
+const after = new Game(data, { store, onFind });
+expect("a reload doesn't count the find again", [after.restore(), after.found?.user, ranked()], ([ok, u, r]) => ok && u === "cy" && r.join() === "Ana 2,Bo 1,Cy 1");
+expect("the board is saved", new Scores({ store: boardStore }).ranked().map((e) => `${e.name} ${e.finds}`), (r) => r.join() === "Ana 2,Bo 1,Cy 1");
+let wrote = false;
+const newer = new Scores({ store: { load: () => ({ v: 2, finds: "a newer shape" }), save: () => (wrote = true) } });
+newer.add("ed", "Ed");
+expect("a newer version's board is left as it is", [newer.size, wrote], ([n, w]) => n === 1 && !w);
+scores.clear();
+expect("clearing it empties the saved board", [scores.size, board.finds.length, board.since], (a) => a.every((x) => x === 0));
 console.log(failures ? `${failures} failed` : "all passed");
 process.exit(failures ? 1 : 0);

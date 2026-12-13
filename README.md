@@ -23,11 +23,15 @@ Chat guesses with any one-word message. Longer messages, Twitch emotes, channel 
 chat bots (Nightbot, StreamElements, Streamlabs, Moobot, Fossabot, WizeBot, Sery_Bot, SoundAlerts) are left alone.
 Each viewer can guess once a second (you can change it); words typed faster wait their turn.
 
+The leaderboard counts the secret words each viewer found: it shows between rounds, under the word, with the finder's
+line marked, and on its own card with `!sonar top`. A word revealed, a hint or a skipped round counts for nobody.
+
 | Command | What it does | Who |
 |---|---|---|
 | `!sonar start` | a new word, also mid-round | you, and your moderators with `!sonar mods on` |
 | `!sonar hint` | a free word, halfway between the best guess and the secret | same |
 | `!sonar reveal` | shows the word and ends the round | same |
+| `!sonar top` | shows or hides the leaderboard: who found the most words | same |
 | `!sonar setup` | shows or hides every command and setting on the panel | you |
 | `!sonar mods on` / `off` | lets your moderators run the game | you |
 | `!sonar cooldown <seconds>` | the time between one viewer's guesses (1 by default) | you |
@@ -35,6 +39,7 @@ Each viewer can guess once a second (you can change it); words typed faster wait
 | `!sonar theme <name>` | the look: `focus` (the default), `blocks`, `classic`, `glass` | you |
 | `!sonar size <percent>` | the panel's size | you |
 | `!sonar reset` | all settings back to their defaults | you |
+| `!sonar top reset` | clears the leaderboard (type it twice within 15 seconds: it can't be undone) | you |
 
 Settings are remembered by your streaming app. In OBS, the panel's size also follows Ctrl+scroll in the source's
 Interact window (it stays sharp; Ctrl+0 resets).
@@ -53,9 +58,9 @@ transparent). Add `?test=1` instead of a channel to play without chat, typing in
 - **Words fit for a stream:** every word was reviewed. Slurs, explicit words and strong profanity are never shown;
   names of specific people, events and groups aren't game words; grim words (death, disease, violence) can be guessed,
   but the game never offers them as a hint or picks them as the secret word.
-- **Privacy:** the page only connects to Twitch's chat, to read it; it never posts and needs no login. Your settings
-  and the round in progress (with the guessers' names) are kept in your streaming app, so a reload picks the round
-  up again; nothing is sent anywhere else.
+- **Privacy:** the page only connects to Twitch's chat, to read it; it never posts and needs no login. Your settings,
+  the round in progress (with the guessers' names) and the leaderboard (the finders' names and counts) are kept in
+  your streaming app, so a reload picks them up again; nothing is sent anywhere else.
 - **The credits line** at the bottom of the panel is required by the word data's licence: please keep it visible.
 
 ## How the ranking works

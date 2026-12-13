@@ -6,6 +6,9 @@ import { channelLogin } from "./chat.js";
 export const THEMES = ["focus", "blocks", "classic", "glass"];
 export const PREVIEWS = ["dark", "light", "checker"]; // the test page's background (the game's page is transparent)
 const SETUP_OPEN_MS = 60000;
+const BOARD_OPEN_MS = 30000; // !sonar top's card
+const BOARD_BANNER = 5; // the leaderboard's rows between rounds; its card shows BOARD_CARD
+const BOARD_CARD = 10;
 const MAX_ROWS = 150;
 const NOTE_MS = 3000; // how long a word that didn't land is told under the latest guess (game.note)
 
@@ -41,6 +44,31 @@ function noteLine(n, cooldown) {
   return [el("span", "who", `${n.name}:`), what];
 }
 
+// the leaderboard (scores.js): the top k, then whoever just found the word if they're further down, so they always see
+// where they stand. Names are text, as everything from chat.
+function boardList(scores, k, finder) {
+  const all = scores.ranked(), list = el("ol", "board");
+  const line = (e, i) => {
+    const li = el("li", e.user === finder ? "me" : null);
+    li.append(el("span", "rank", String(i + 1)), el("span", "name", e.name), el("span", "finds", String(e.finds)));
+    return li;
+  };
+  list.append(...all.slice(0, k).map(line));
+  const mine = finder ? all.findIndex((e) => e.user === finder) : -1;
+  if (mine > k) { const gap = el("li", "gap"); gap.append(el("span", "rank", "⋯")); list.append(gap); }
+  if (mine >= k) list.append(line(all[mine], mine));
+  return list;
+}
+// its column heads: "Leaderboard" on the left in the banner; the card has it as its title
+const boardHead = (left = "Leaderboard") => { const h = el("div", "board-head"); h.append(el("span", null, left), el("span", null, "words found")); return h; };
+
+// !sonar top: the leaderboard on its own card
+function boardContent(scores) {
+  const since = scores.since ? new Date(scores.since).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" }) : "";
+  if (!scores.size) return [el("h2", null, "Leaderboard"), el("p", "card-note", "Nobody has found a word yet. Find one to be the first!")];
+  return [el("h2", null, "Leaderboard"), el("p", "card-note", `Who found the most secret words, since ${since}.`), boardHead(""), boardList(scores, BOARD_CARD)];
+}
+
 // the setup card's content: every command, with the settings' current values
 function setupContent(s) {
   const line = (cmd, what) => { const r = el("div", "cmd-row"); r.append(el("code", "cmd", cmd), el("span", "what", what)); return r; };
@@ -51,6 +79,7 @@ function setupContent(s) {
     line("!sonar start", "A new word, also mid-round"),
     line("!sonar hint", "A free word, halfway to the best guess"),
     line("!sonar reveal", "Show the word and end the round"),
+    line("!sonar top", "Show or hide the leaderboard: who found the most words"),
     el("h3", null, "Settings"),
     line("!sonar mods on|off", `Let your moderators run the game. Now: ${s.mods ? "on" : "off"}`),
     line("!sonar cooldown <seconds>", `Time between one viewer's guesses. Now: ${s.cooldown} s`),
@@ -58,6 +87,7 @@ function setupContent(s) {
     line("!sonar theme <name>", `The look: ${THEMES.join(", ")}. Now: ${s.theme}`),
     line("!sonar size <percent>", `The panel's size. Now: ${Math.round(s.zoom * 100)}%`),
     line("!sonar reset", "All settings back to their defaults"),
+    line("!sonar top reset", "Clear the leaderboard (type it twice: it can't be undone)"),
     line("!sonar setup", "Hide this list (it also closes by itself after a minute)"),
   ];
 }
@@ -83,7 +113,17 @@ export function createView(root, { top }) {
   const zoomBadge = el("div", "zoom-badge");
   zoomBadge.hidden = true;
   document.body.append(zoomBadge);
-  let zoomTimer = 0, flashTimer = 0, setupTimer = 0, setupOpen = false, lastRender = null;
+  let zoomTimer = 0, flashTimer = 0, cardTimer = 0, lastRender = null;
+  // the card open in the list's place: null, or { kind: "setup" | "board", fill: () => its content }
+  let open = null;
+  const rerender = () => { if (lastRender) view.render(...lastRender); };
+  const closeCard = () => { clearTimeout(cardTimer); open = null; rerender(); };
+  const showCard = (kind, fill, ms) => {
+    clearTimeout(cardTimer);
+    open = { kind, fill };
+    card.replaceChildren(...fill());
+    cardTimer = setTimeout(closeCard, ms);
+  };
   // whether the list has more below than shows: its bottom edge fades
   const edges = () => {
     list.classList.toggle("scrolls", list.scrollHeight > list.clientHeight + 1);
@@ -97,7 +137,7 @@ export function createView(root, { top }) {
 
     render(game, opts = {}) {
       lastRender = [game, opts];
-      const { nextIn = 0 } = opts;
+      const { nextIn = 0, scores = null } = opts;
       meta.textContent = game.round ? `round ${game.round} · ${game.count} ${game.count === 1 ? "guess" : "guesses"}` : "";
       const size = game.ranking?.size ?? 2;
       banner.replaceChildren();
@@ -108,6 +148,8 @@ export function createView(root, { top }) {
         banner.append(el("div", "big", game.secretWord));
         // guesses typed now are dropped: say when the next word comes
         banner.append(el("div", "note small", nextIn ? `Next word in ${nextIn} s` : "Waiting for the next word"));
+        // between rounds, the leaderboard: the finder's line marked
+        if (scores?.size) banner.append(boardHead(), boardList(scores, BOARD_BANNER, game.found.user));
       }
       last.replaceChildren();
       last.hidden = !!game.found;
@@ -130,10 +172,12 @@ export function createView(root, { top }) {
       const more = Math.min(top, game.sorted.length) - shown.length;
       if (more > 0) list.append(el("li", "more", `and ${more.toLocaleString("en")} more`));
       list.scrollTop = scroll;
-      // the setup card takes the panel's place while it's open; the game goes on underneath
-      card.hidden = !setupOpen;
-      list.hidden = foot.hidden = setupOpen;
-      if (setupOpen) banner.hidden = last.hidden = true;
+      // a card (the setup, the leaderboard) takes the panel's place while it's open; the game goes on underneath. The
+      // leaderboard's is drawn again with the rest, so a find shows on it.
+      if (open?.kind === "board") card.replaceChildren(...open.fill());
+      card.hidden = !open;
+      list.hidden = foot.hidden = !!open;
+      if (open) banner.hidden = last.hidden = true;
       edges();
     },
 
@@ -143,28 +187,28 @@ export function createView(root, { top }) {
     },
 
     // a setting changed: say so for a moment
-    flash(text) {
+    flash(text, ms = 4000) {
       flash.textContent = text;
       flash.hidden = false;
       clearTimeout(flashTimer);
-      flashTimer = setTimeout(() => (flash.hidden = true), 4000);
+      flashTimer = setTimeout(() => (flash.hidden = true), ms);
     },
 
     // !sonar setup: the commands and settings, until it's typed again or a minute passes
     toggleSetup(settings) {
-      setupOpen = !setupOpen;
-      clearTimeout(setupTimer);
-      if (setupOpen) {
-        card.replaceChildren(...setupContent(settings));
-        setupTimer = setTimeout(() => view.toggleSetup(settings), SETUP_OPEN_MS);
-      }
-      if (lastRender) view.render(...lastRender);
+      if (open?.kind === "setup") return closeCard();
+      showCard("setup", () => setupContent(settings), SETUP_OPEN_MS);
+      rerender();
     },
     refreshSetup(settings) {
-      if (!setupOpen) return;
-      card.replaceChildren(...setupContent(settings));
-      clearTimeout(setupTimer);
-      setupTimer = setTimeout(() => view.toggleSetup(settings), SETUP_OPEN_MS);
+      if (open?.kind === "setup") showCard("setup", () => setupContent(settings), SETUP_OPEN_MS);
+    },
+
+    // !sonar top: the leaderboard, until it's typed again or BOARD_OPEN_MS pass
+    toggleBoard(scores) {
+      if (open?.kind === "board") return closeCard();
+      showCard("board", () => boardContent(scores), BOARD_OPEN_MS);
+      rerender();
     },
 
     // the panel's size changed (Ctrl+scroll, !sonar size): show it for a moment

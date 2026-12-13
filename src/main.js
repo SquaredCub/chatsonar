@@ -10,6 +10,7 @@
 // panel's size comes from the zoom, which lays it out again rather than stretching it, so it stays sharp.
 import { loadData, fetchFrom } from "./data.js";
 import { Game } from "./game.js";
+import { Scores } from "./scores.js";
 import { connectChat, channelLogin } from "./chat.js";
 import { createView, setupView, THEMES, PREVIEWS } from "./view.js";
 
@@ -136,7 +137,10 @@ async function run() {
   };
   addEventListener("pagehide", write);
   const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
-  game = new Game(data, { cooldown: settings.cooldown, store, random });
+  // the leaderboard, per channel, saved at each find (one a round at most)
+  const SCORES_KEY = `${STORE}scores:${channel || "test"}`;
+  const scores = new Scores({ store: { load: () => storedJSON(SCORES_KEY), save: (s) => remember(SCORES_KEY, JSON.stringify(s)) } });
+  game = new Game(data, { cooldown: settings.cooldown, store, random, onFind: (e) => scores.add(e.user, e.name) });
   if (!game.restore()) game.start();
 
   // drawn at most once a frame, however many guesses came in since
@@ -145,7 +149,7 @@ async function run() {
     frame = 0;
     if (game.found && settings.delay > 0) nextAt ||= Date.now() + settings.delay * 1000;
     else nextAt = 0;
-    view.render(game, { nextIn: nextAt ? Math.max(0, Math.ceil((nextAt - Date.now()) / 1000)) : 0 });
+    view.render(game, { nextIn: nextAt ? Math.max(0, Math.ceil((nextAt - Date.now()) / 1000)) : 0, scores });
   };
   const update = () => { frame ||= requestAnimationFrame(draw); };
   // a new delay (!sonar delay, !sonar reset) starts the countdown again with it, or cancels it (0); draw() alone
@@ -171,9 +175,32 @@ async function run() {
   // chat bots: a one-word reply of theirs (a !hype command answering "HYPE") isn't a guess. Their !sonar commands
   // still run with the usual rights: a bot that's a moderator, with !sonar mods on, can give a hint on a timer
   const BOTS = new Set(["nightbot", "streamelements", "streamlabs", "moobot", "fossabot", "wizebot", "sery_bot", "soundalerts"]);
+  // the leaderboard: shown like a game command; cleared by the streamer alone, typed twice within CLEAR_MS (it can't
+  // be undone)
+  const BOARD = new Set(["top", "leaderboard", "scores", "board"]);
+  const CLEAR_MS = 15000;
+  let clearAsked = 0;
   const command = (m, word, arg) => {
     if (m.shared) return;
     const streamer = !!m.streamer || (!!channel && m.user === channel);
+    if (BOARD.has(word) && (arg === "reset" || arg === "clear")) {
+      if (!streamer) return;
+      if (Date.now() - clearAsked < CLEAR_MS) {
+        clearAsked = 0;
+        scores.clear();
+        view.flash("Leaderboard cleared");
+        update();
+      } else {
+        clearAsked = Date.now();
+        view.flash(`Clear the leaderboard? Type !sonar ${word} ${arg} again within ${CLEAR_MS / 1000} s`, CLEAR_MS);
+      }
+      return;
+    }
+    if (BOARD.has(word)) {
+      if (!streamer && !(settings.mods && m.mod)) return;
+      view.toggleBoard(scores);
+      return;
+    }
     if (GAME[word]) {
       if (!streamer && !(settings.mods && m.mod)) return;
       if (GAME[word] === "start") game.start();

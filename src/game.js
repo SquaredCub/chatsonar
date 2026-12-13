@@ -8,9 +8,9 @@ const HELD = 3; // words one viewer can have waiting for their cooldown; one mor
 
 export class Game {
   // data: from data.js. options: cooldown (seconds between one viewer's guesses), store ({ load, save }),
-  // random (() => [0, 1)), now (() => ms)
-  constructor(data, { cooldown = 1, store = null, random = Math.random, now = () => Date.now() } = {}) {
-    Object.assign(this, { data, cooldown, store, random, now });
+  // random (() => [0, 1)), now (() => ms), onFind ((entry) => ..., when a viewer finds the word: the leaderboard)
+  constructor(data, { cooldown = 1, store = null, random = Math.random, now = () => Date.now(), onFind = null } = {}) {
+    Object.assign(this, { data, cooldown, store, random, now, onFind });
     this.round = 0;
     this.used = [];
     this.clear();
@@ -27,7 +27,7 @@ export class Game {
     // { status: "repeat" | "unknown" | "blocked" | "slow", name, at (ms), word and entry for a repeat }. An unknown or
     // blocked word is never kept, so it never shows: chat could put anything on the stream that way.
     this.note = null;
-    this.found = null; // { name, n } when someone found it, { revealed: true } when the streamer revealed it
+    this.found = null; // { user, name, n } when someone found it, { revealed: true } when the streamer revealed it
     this.lastByUser = new Map(); // when each viewer's last word landed on the board
     this.held = new Map(); // user -> [{ name, text, i }]: words typed during their cooldown, played in turn by tick()
   }
@@ -96,7 +96,10 @@ export class Game {
     const entry = { i, word: words[i], place: this.ranking.place(i), user, name, n: ++this.count, hint };
     this.add(entry);
     this.last = { word: entry.word, status: "new", entry, name };
-    if (entry.place === 1) this.found = { name, n: entry.n };
+    if (entry.place === 1) {
+      this.found = { user, name, n: entry.n };
+      if (!hint) this.onFind?.(entry); // a reload restores the round without guessing again: a find counts once
+    }
     this.save();
     return entry.place === 1 ? "found" : "new";
   }

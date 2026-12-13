@@ -137,6 +137,30 @@ h1 sup { margin-left: 1px; color: var(--accent); font-size: 0.6em; }
 .banner .big { color: var(--found); font-size: 32px; font-weight: 800; letter-spacing: 0.5px; }
 .banner .small { color: var(--muted); }
 
+/* the leaderboard (scores.js): under the found word between rounds, and on its own card (!sonar top) */
+.board-head {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding: 10px 10px 4px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-align: left;
+  text-transform: uppercase;
+}
+.board { display: grid; gap: 2px; margin: 0 0 4px; padding: 0; list-style: none; text-align: left; }
+.board li { display: grid; grid-template-columns: 1.6em 1fr auto; align-items: baseline; column-gap: 10px; padding: 3px 10px; border-radius: 6px; font-size: 15px; }
+.board .rank { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.board .name { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.board .finds { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.board li.me { background: rgba(245, 185, 66, 0.16); } /* who just found it */
+.board li.gap { padding-block: 0; line-height: 1; }
+.setup-card .board-head { margin-top: 10px; }
+.setup-card .board li { padding: 4px 10px; font-size: 16px; }
+
 .foot { padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.5; }
 .foot p { margin: 0; }
 .status { color: var(--near); font-size: 12px; }
@@ -195,6 +219,8 @@ h1 sup { margin-left: 1px; color: var(--accent); font-size: 0.6em; }
 [data-theme="glass"] .aside:not(:empty) { background: rgba(8, 10, 16, 0.8); }
 [data-theme="glass"] .bar { opacity: 1; box-shadow: 0 0 8px var(--band), 0 0 2px var(--band); }
 [data-theme="glass"] .banner { margin-bottom: 8px; border-radius: 12px; background: rgba(8, 10, 16, 0.8); }
+/* the cards (the setup, the leaderboard) on a strip too: on no panel they were unreadable over a bright scene */
+[data-theme="glass"] .panel > .setup-card { margin-right: 0; padding: 12px 14px; border-radius: 12px; background: rgba(8, 10, 16, 0.8); }
 
 /* ---- focus (the default): the latest guess big, on a thick segmented meter; the list compact below it */
 [data-theme="focus"] .last .row { grid-template-columns: 2.9em 1fr auto; margin-bottom: 2px; padding: 8px 10px 24px; font-size: 30px; }

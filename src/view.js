@@ -5,6 +5,13 @@ import { channelLogin } from "./chat.js";
 
 export const THEMES = ["focus", "blocks", "classic", "glass"];
 export const PREVIEWS = ["dark", "light", "checker"]; // the test page's background (the game's page is transparent)
+// the looks, as the welcome page tells them
+const LOOKS = {
+  focus: "The default: the latest guess big, on a thick meter, and the list compact below it.",
+  blocks: "Every guess on a meter of ten blocks.",
+  classic: "A thin bar under each guess.",
+  glass: "No panel: each guess on its own dark strip, so your scene shows around them.",
+};
 const SETUP_OPEN_MS = 60000;
 const BOARD_OPEN_MS = 30000; // !sonar top's card
 const BOARD_BANNER = 5; // the leaderboard's rows between rounds; its card shows BOARD_CARD
@@ -270,6 +277,25 @@ export function createView(root, { top }) {
   return view;
 }
 
+// The welcome page's preview of a look (?demo=1&theme=): a round of the real game drawn by the real view, staged: the
+// secret word "lantern", each guess's real place for it in the word data, made-up handles. No chat, no word data
+// loaded, nothing saved. The welcome page changes its look with window.chatsonarDemo.setTheme.
+const DEMO_SIZE = 16083; // the ranking's size for "lantern": the bars' scale
+const DEMO = [["music", 2485, "BrightPebble"], ["ocean", 5638, "pixel_otter"], ["garden", 826, "QuietKettle"], ["winter", 1347, "DuneBuggy"],
+  ["street", 357, "TinyCactus"], ["night", 130, "MossyFern"], ["ghost", 143, "pixel_otter"], ["smoke", 287, "QuietKettle"], ["fire", 65, "BrightPebble"],
+  ["tent", 85, "DuneBuggy"], ["shadow", 68, "TinyCactus"], ["dark", 49, "MossyFern"], ["flame", 25, "QuietKettle"], ["glow", 13, "pixel_otter"]];
+export function demoView(root) {
+  const entries = DEMO.map(([word, place, name], n) => ({ word, place, name, user: name.toLowerCase(), n: n + 1, hint: false }));
+  const sorted = [...entries].sort((a, b) => a.place - b.place || a.n - b.n), latest = entries.at(-1);
+  const game = {
+    round: 3, count: entries.length, ranking: { size: DEMO_SIZE }, found: null, secretWord: null, note: null, cooldown: 1,
+    last: { status: "new", word: latest.word, entry: latest, name: latest.name }, now: () => Date.now(),
+    sorted, closest: (k) => sorted.slice(0, k),
+  };
+  createView(root, { top: Infinity }).render(game);
+  globalThis.chatsonarDemo = { setTheme: (name) => { if (THEMES.includes(name)) document.documentElement.dataset.theme = name; } };
+}
+
 // an address to copy, and its Copy button. Copying refused (OBS's Interact window): the address is selected, for Ctrl+C
 function addressLine() {
   const line = el("div", "address"), address = el("code"), copy = el("button", null, "Copy");
@@ -306,17 +332,42 @@ export function setupView(root, { asked = "" } = {}) {
   Object.assign(input, { value: asked, placeholder: "yourchannel", spellcheck: false, autocomplete: "off" });
   field.append(el("span", "say", "Type your Twitch channel name"), input);
   const hint = el("p", "warn small"), link = addressLine();
+  let look = "focus"; // the default goes without &theme=
   const show = () => {
     const login = channelLogin(input.value);
-    link.set(`${here}?channel=${login || "yourchannel"}`, !!login);
+    link.set(`${here}?channel=${login || "yourchannel"}${look === "focus" ? "" : `&theme=${look}`}`, !!login);
     hint.textContent = input.value.trim() && !login ? "That can't be a Twitch channel: names only use letters, numbers and _." : "";
   };
   input.addEventListener("input", show);
-  show();
+  // the looks: the real game, staged, in a frame over a sample scene (the demo page above); the pick goes in the link
+  const looks = el("div", "themes"), about = el("p", "muted look-about"), frame = el("iframe", "look-frame");
+  const demoAt = (name) => `${here}?demo=1&theme=${name}`;
+  Object.assign(frame, { title: "The game in this look, mid-round", src: demoAt(look) });
+  const pickLook = (name) => {
+    look = name;
+    for (const b of looks.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.theme === name));
+    about.replaceChildren(`${LOOKS[name]} You can change it any time: `, el("span", "cmd", `!sonar theme ${name}`), " in your chat.");
+    // the demo switches at once when it runs; not yet, it loads again in the new look
+    const demo = frame.contentWindow?.chatsonarDemo;
+    if (demo) demo.setTheme(name);
+    else frame.src = demoAt(name);
+    show();
+  };
+  for (const name of THEMES) {
+    const b = el("button", null, name[0].toUpperCase() + name.slice(1));
+    b.type = "button";
+    b.dataset.theme = name;
+    b.addEventListener("click", () => pickLook(name));
+    looks.append(b);
+  }
+  const scene = el("div", "look-scene");
+  scene.append(frame);
+  pickLook(look);
   const step = (...parts) => { const li = el("li"); li.append(...parts); return li; };
   const steps = el("ol", "steps");
   steps.append(
     step(field, hint),
+    step(el("span", "say", "Pick a look"), looks, about, scene),
     step(el("span", "say", "Copy your game's link"), link.line),
     step("In OBS, or whichever app you stream with, add a ", el("b", null, "Browser"), " source. Paste the link in its URL box, and set its width to 1920 and its height to 1080. ",
       el("span", "muted", "Tested with OBS 33.0.3. "),

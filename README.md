@@ -10,7 +10,9 @@ narrows in together.
 
 1. Open **https://squaredcub.github.io/chatsonar/**, type your Twitch channel name and copy your game's link.
 2. In OBS, add a **Browser** source. Paste the link in its URL box and set its width to 1920 and its height to 1080
-   (Streamlabs: Browser Source; Meld: Browser layer; vMix: Web Browser input). Tested with OBS 33.0.3.
+   (Streamlabs: Browser Source; Meld: Browser layer; vMix: Web Browser input): the game sits in the middle of your
+   screen. For a smaller game, give the source a smaller width and height (500 by 700, say) and move it where you want
+   it: the game fits in that box. Don't stretch the source by its corners, which blurs it. Tested with OBS 33.0.3.
 3. To show the game in several scenes, add that same source to each: in OBS, **Add Existing**, or copy and paste it.
    A second browser source would run a second game, with another secret word.
 4. Type `!sonar setup` in your chat: the panel lists every command and setting.
@@ -37,12 +39,13 @@ line marked, and on its own card with `!sonar top`. A word revealed, a hint or a
 | `!sonar cooldown <seconds>` | the time between one viewer's guesses (1 by default) | you |
 | `!sonar delay <seconds>` | the time before the next word after a find (30 by default; 0 waits for `!sonar start`) | you |
 | `!sonar theme <name>` | the look: `focus` (the default), `blocks`, `classic`, `glass` | you |
-| `!sonar size <percent>` | the panel's size | you |
+| `!sonar size <percent>` | the panel's size, up to the most your source fits (50% at the least) | you |
 | `!sonar reset` | all settings back to their defaults | you |
 | `!sonar top reset` | clears the leaderboard (type it twice within 15 seconds: it can't be undone) | you |
 
 Settings are remembered by your streaming app. In OBS, the panel's size also follows Ctrl+scroll in the source's
-Interact window (it stays sharp; Ctrl+0 resets).
+Interact window (it stays sharp; Ctrl+0 resets). A size bigger than the source fits shows at the most it fits, and the
+size you asked for comes back if the source gets bigger. The footer stops growing at 150%.
 
 Starting values can also go in the link: `&theme=glass`, `&zoom=1.5`, `&cooldown=2`, `&next=30` (seconds before the
 next word), `&mods=1`, `&top=20` (only the closest 20 guesses show), `&bg=101318` (a background colour instead of

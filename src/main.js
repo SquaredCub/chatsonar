@@ -7,12 +7,13 @@
 // channel (OBS's source keeps its storage). The address gives their starting values; !sonar reset goes back to
 // those: &theme=focus  &zoom=1.5  &cooldown=2  &next=30 (the delay before the next word)  &mods=1
 // In OBS: a Browser Source of 1920 x 1080 (the canvas), so the page renders at the stream's own resolution; the
-// panel's size comes from the zoom, which lays it out again rather than stretching it, so it stays sharp.
+// panel's size comes from the zoom, which lays it out again rather than stretching it, so it stays sharp. A smaller
+// source is a smaller box for the game: the zoom shown is the one asked, or the most that fits the source if less.
 import { loadData, fetchFrom } from "./data.js";
 import { Game } from "./game.js";
 import { Scores } from "./scores.js";
 import { connectChat, channelLogin } from "./chat.js";
-import { createView, setupView, THEMES, PREVIEWS } from "./view.js";
+import { createView, setupView, maxZoom, THEMES, PREVIEWS } from "./view.js";
 
 const q = new URLSearchParams(location.search);
 const asked = (q.get("channel") || "").trim();
@@ -65,9 +66,22 @@ const resolve = () => { for (const k of Object.keys(DEFAULTS)) settings[k] = [ch
 resolve();
 
 let view = null, game = null, testTools = null, onSettings = null;
+// the footer grows with the panel up to this size and no further, so a big panel isn't half footer (its own zoom)
+const FOOT_CAP = 1.5;
+// the size on screen: the one asked (settings.zoom), or the most that fits the source if less (maxZoom); asked is kept,
+// so a source made bigger gets it back. The welcome page has no panel to size: always 1 (it would read the test page's
+// saved size, the same storage name).
+let shown = 1;
+const fit = () => {
+  shown = view ? Math.min(settings.zoom, Math.floor(maxZoom(FOOT_CAP) * 100) / 100) : !channel && !test ? 1 : settings.zoom;
+  settings.shown = shown;
+  html.style.setProperty("--zoom", String(shown));
+  html.style.setProperty("--foot-zoom", String(Math.min(1, FOOT_CAP / shown)));
+};
 const apply = () => {
-  html.dataset.theme = settings.theme;
-  html.style.setProperty("--zoom", String(settings.zoom));
+  // the welcome page is no game: the test page's saved look (the same storage name) isn't its own
+  if (channel || test) html.dataset.theme = settings.theme;
+  fit(); // after the theme: each theme has its own heights
   if (game) game.cooldown = settings.cooldown;
   testTools?.setTheme(settings.theme);
   view?.refreshSetup(settings);
@@ -80,7 +94,10 @@ const change = (key, value, note = true) => {
   remember(SETTINGS_KEY, JSON.stringify({ ...changed, v: SAVED_V }));
   resolve();
   apply();
-  if (key === "zoom") view?.zoomed(settings.zoom);
+  if (key === "zoom") {
+    const [lo, hi] = LIMITS.zoom;
+    view?.zoomed({ asked: settings.zoom, shown, limit: Number(value) > hi ? "largest" : Number(value) < lo ? "smallest" : null });
+  }
   else if (note) view?.flash(NOTES[key](settings[key]));
 };
 const NOTES = {
@@ -101,14 +118,14 @@ else if (test || !channel) html.dataset.preview = preview;
 
 // the panel's size: Ctrl+scroll, Ctrl +/-, Ctrl+0 (in OBS, in the source's Interact window)
 addEventListener("wheel", (e) => {
-  if (!e.ctrlKey) return;
+  if (!e.ctrlKey || !view) return; // nothing to size before the panel, or on the welcome page
   e.preventDefault(); // the page's own zoom, not the browser's
-  change("zoom", settings.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
+  change("zoom", shown * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); // from the size on screen, so each step shows
 }, { passive: false });
 addEventListener("keydown", (e) => {
-  if (!e.ctrlKey) return;
-  if (e.key === "+" || e.key === "=") { e.preventDefault(); change("zoom", settings.zoom * 1.1); }
-  else if (e.key === "-") { e.preventDefault(); change("zoom", settings.zoom / 1.1); }
+  if (!e.ctrlKey || !view) return;
+  if (e.key === "+" || e.key === "=") { e.preventDefault(); change("zoom", shown * 1.1); }
+  else if (e.key === "-") { e.preventDefault(); change("zoom", shown / 1.1); }
   else if (e.key === "0") { e.preventDefault(); change("zoom", 1); }
 });
 
@@ -118,6 +135,13 @@ else run().catch((e) => { if (!PUBLISHED.retry?.()) root.textContent = `ChatSona
 
 async function run() {
   view = createView(root, { top: num("top", Infinity) });
+  fit();
+  // the source's size changed (its Properties in OBS): the size that fits changes with it
+  addEventListener("resize", () => {
+    const was = shown;
+    fit();
+    if (shown !== was) view.refreshSetup(settings);
+  });
   view.loading();
   const data = await loadData(PUBLISHED.data ? fetchFrom(PUBLISHED.data) : undefined);
   PUBLISHED.started?.();

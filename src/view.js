@@ -225,7 +225,7 @@ export function createView(root, { top, probe = false }) {
       zoomBadge.textContent = `Size ${pct(shown)}${why}  (Ctrl+0 resets)`;
       zoomBadge.hidden = false;
       clearTimeout(zoomTimer);
-      zoomTimer = setTimeout(() => (zoomBadge.hidden = true), 1400);
+      zoomTimer = setTimeout(() => (zoomBadge.hidden = true), 3400);
     },
 
     // ?test=1: a box that types as chat would, the themes to try, and the background to preview them on.

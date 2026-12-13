@@ -268,16 +268,23 @@ h1 sup { margin-left: 1px; color: var(--accent); font-size: 0.6em; }
 .backs { align-items: center; }
 .backs-label { margin-right: 2px; color: #9aa3b5; font-size: 12px; }
 
-/* the panel's size, shown for a moment while Ctrl+scroll changes it */
+/* the panel's size, shown for a moment when it changes (Ctrl+scroll, !sonar size): in the middle of the page, over the
+   panel, so an edge and a shadow set it apart from the panel's own dark */
 .zoom-badge {
   position: fixed;
-  top: 12px;
-  right: 12px;
-  padding: 6px 12px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 8px 14px;
   border-radius: 8px;
-  background: rgba(17, 19, 26, 0.9);
+  background: rgba(17, 19, 26, 0.95);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), 0 6px 20px rgba(0, 0, 0, 0.5);
   color: #f4f5f7;
-  font: 13px "Segoe UI", system-ui, sans-serif;
+  font: 14px "Segoe UI", system-ui, sans-serif;
+  text-align: center;
+  width: max-content; /* one line, unless the source is too narrow for it */
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
 }
 
 /* ---- the page without a channel: a welcome, the steps to add it to a stream, a link to try it */

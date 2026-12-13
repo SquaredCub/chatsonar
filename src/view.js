@@ -372,7 +372,7 @@ export function setupView(root, { asked = "" } = {}) {
   steps.append(
     step(field, hint),
     step(el("span", "say", "Copy your game's link"), link.line),
-    step("In OBS, or whichever app you stream with, add a ", el("b", null, "Browser"), " source. Paste the link in its URL box, and set its width to 1920 and its height to 1080. A smaller game? A smaller width and height: it fits in that box. ",
+    step("In OBS, or whichever app you stream with, add a ", el("b", null, "Browser"), " source. Paste the link in its URL box, set its width to 730 and its height to 1080, and move it where you want it. A smaller game? A smaller width and height: it fits in that box. ",
       el("span", "muted", "Don't stretch the source by its corners: it blurs. In more than one scene? Add this same source to each (Add Existing): a second one would start a second game. Tested with OBS 33.0.3.")),
     step("Type ", el("span", "cmd", "!sonar setup"), " in your chat to see every command: a new word, a hint, the size, and four looks to choose from. ",
       el("span", "muted", "Only you can change the settings, and they're remembered.")),

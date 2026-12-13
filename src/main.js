@@ -6,7 +6,8 @@
 // Settings: the streamer changes them from chat (!sonar setup lists the commands), remembered in this browser per
 // channel (OBS's source keeps its storage). The address gives their starting values; !sonar reset goes back to
 // those: &theme=focus  &zoom=1.5  &cooldown=2  &next=30 (the delay before the next word)  &mods=1
-// In OBS: a Browser Source of 1920 x 1080 (the canvas), so the page renders at the stream's own resolution; the
+// In OBS: a Browser Source of 730 x 1080 (the most room the game takes on a 1080p screen, placed anywhere; 1920 x 1080,
+// the canvas, puts it in the middle), shown at its own size so the page renders at the stream's own resolution; the
 // panel's size comes from the zoom, which lays it out again rather than stretching it, so it stays sharp. A smaller
 // source is a smaller box for the game: the zoom shown is the one asked, or the most that fits the source if less.
 import { loadData, fetchFrom } from "./data.js";
@@ -66,8 +67,9 @@ const resolve = () => { for (const k of Object.keys(DEFAULTS)) settings[k] = [ch
 resolve();
 
 let view = null, game = null, testTools = null, onSettings = null;
-// the footer grows with the panel up to this size and no further, so a big panel isn't half footer (its own zoom)
-const FOOT_CAP = 1.5;
+// the footer grows with the panel up to this size and no further, so a big panel is all guesses (its own zoom): its
+// text never bigger than at 100%
+const FOOT_CAP = 1;
 // the size on screen: the one asked (settings.zoom), or the most that fits the source if less (maxZoom); asked is kept,
 // so a source made bigger gets it back. The welcome page has no panel to size: always 1 (it would read the test page's
 // saved size, the same storage name).

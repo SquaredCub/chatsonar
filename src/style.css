@@ -161,7 +161,7 @@ h1 sup { margin-left: 1px; color: var(--accent); font-size: 0.6em; }
 .setup-card .board-head { margin-top: 10px; }
 .setup-card .board li { padding: 4px 10px; font-size: 16px; }
 
-/* its own zoom (main.js, --foot-zoom) stops it growing past 150% with the panel */
+/* its own zoom (main.js, --foot-zoom) keeps it at its 100% size when the panel is bigger */
 .foot { zoom: var(--foot-zoom, 1); padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.5; }
 .foot p { margin: 0; }
 .status { color: var(--near); font-size: 12px; }
